@@ -2,6 +2,8 @@
 
 # PaperFold（纸间）V0.2
 
+> **在线体验（支持电脑与手机，可直接安装为 PWA 应用）**：[https://zyn070909-alt.github.io/paper-fold/](https://zyn070909-alt.github.io/paper-fold/)
+
 纸间让儿童跟着三维动画折纸，也让成人把平面图解制作成可反复练习的教程。内置教程来自 PurelandFold 真实折叠序列。对于新图解，智谱 `glm-4v-flash` 提出候选步骤，成人对照原图微调，确定性三维折纸内核计算并校验每一步。
 
 ## 一键启动（推荐评委使用）

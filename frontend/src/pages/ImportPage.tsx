@@ -118,9 +118,14 @@ export function ImportPage({ onHome, onPlay, onPublishTutorial, customTutorials,
         openReview(response.draftTutorial, response)
       }
     } catch (error) {
+      if (id !== request.current) return
+      if (status === null) {
+        setError('暂时无法连接识图服务。可直接点击「手动创建 / 体验成人校验台」，或拖入 .fold 文件播放。')
+        return
+      }
       const message = error instanceof Error && (error instanceof DiagramUploadError || /\p{Script=Han}/u.test(error.message))
         ? friendlyMessages[error.message] ?? error.message : undefined
-      if (id === request.current) setError(message ?? '暂时没能检查这张图，等一会儿再试吧。')
+      setError(message ?? '暂时没能检查这张图，等一会儿再试吧。')
     } finally {
       if (id === request.current) setPending(false)
     }
@@ -132,7 +137,7 @@ export function ImportPage({ onHome, onPlay, onPublishTutorial, customTutorials,
         <button className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border px-3 py-2 text-sm font-semibold hover:brightness-95 disabled:opacity-40 [&>svg]:shrink-0 border-[#E6E6E0] bg-white text-[#181818]" onClick={onHome}><ArrowLeftIcon />回首页</button>
         <h1 className="text-4xl font-bold sm:text-5xl">{review ? '成人校验台' : '导入折纸文件'}</h1>
         <p className="text-sm text-[#565650]" role="status">{status === undefined ? '正在检查视觉模型状态…'
-          : status === null ? '视觉模型状态暂不可用'
+          : status === null ? '在线体验模式 · 可直接拖入 .fold 文件播放或体验成人校验台（本地运行 ./start.sh 可连接视觉大模型识图）'
             : status.configured ? `视觉模型已就绪 · ${status.model}`
               : '尚未配置视觉模型密钥（可在 backend/.env 配置智谱 glm-4v-flash）'}</p>
         {review ? <DiagramReviewEditor key={review.draft.id} initialDraft={review.draft}

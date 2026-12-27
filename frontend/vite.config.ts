@@ -3,6 +3,7 @@ import { searchForWorkspaceRoot } from 'vite'
 import { defineConfig } from 'vitest/config'
 
 export default defineConfig({
+  base: './',
   plugins: [react()],
   build: {
     chunkSizeWarningLimit: 600,

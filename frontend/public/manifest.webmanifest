@@ -1,0 +1,17 @@
+{
+  "name": "PaperFold 纸间 · 三维折纸学习",
+  "short_name": "纸间",
+  "description": "面向儿童与家庭的交互式三维折纸学习系统",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#FCFCFA",
+  "theme_color": "#181E25",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
