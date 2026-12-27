@@ -90,8 +90,8 @@ export function HomePage({ tutorials, onOpen, onImport }: HomePageProps) {
         <div className="mx-auto grid max-w-7xl grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-x-2 px-5 py-2 sm:px-8 sm:py-3">
           <a href="#library" className={`${textAction} col-start-1 row-start-2 inline-flex items-center justify-self-start md:row-start-1`}
             onClick={event => { event.preventDefault(); scrollToLibrary() }}>作品库</a>
-          <div className="home-editorial col-span-3 row-start-1 py-1 text-center text-2xl font-bold tracking-[0.08em] md:col-span-1 md:col-start-2 lg:text-3xl">
-            纸间 · PAPERFOLD
+          <div className="col-span-3 row-start-1 justify-self-center md:col-span-1 md:col-start-2">
+            <img src="./logo.png" alt="纸间 · PaperFold" className="h-9 w-auto object-contain mix-blend-multiply sm:h-11 lg:h-12" />
           </div>
           <div className="col-span-2 col-start-2 row-start-2 flex flex-wrap items-center justify-end md:col-span-1 md:col-start-3 md:row-start-1">
             <button className={textAction} aria-haspopup="dialog" disabled={!tutorials}

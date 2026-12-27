@@ -1,10 +1,27 @@
-<img src="assets/icon.svg" width="56" height="56" alt="PaperFold">
+<p align="center"><img src="frontend/public/logo.png" width="320" alt="纸间 · PaperFold"></p>
 
 # PaperFold（纸间）V0.2
 
 > **在线体验（支持电脑与手机，可直接安装为 PWA 应用）**：[https://zyn070909-alt.github.io/paper-fold/](https://zyn070909-alt.github.io/paper-fold/)
 
 纸间让儿童跟着三维动画折纸，也让成人把平面图解制作成可反复练习的教程。内置教程来自 PurelandFold 真实折叠序列。对于新图解，智谱 `glm-4v-flash` 提出候选步骤，成人对照原图微调，确定性三维折纸内核计算并校验每一步。
+
+## 桌面客户端
+
+[前往 GitHub Releases 下载](https://github.com/zyn070909-alt/paper-fold/releases)。Apple 芯片 Mac 请选择 arm64 DMG，Windows x64 可选择 Setup 安装版或 Portable 便携版。当前构建未配置开发者证书，系统可能提示来源未验证。
+
+内置 8 套作品可离线使用。需要 AI 识别时，请按下文启动本地后端（端口 8000）。桌面端优先使用 18472 端口，端口被占用时会临时切换，原有存档将在端口恢复后重新可见。
+
+在仓库根目录安装依赖，然后在对应系统执行打包命令。产物位于 `desktop/release/`。
+
+```sh
+npm ci --prefix frontend
+npm ci --prefix desktop
+npm run dist:mac --prefix desktop  # macOS
+npm run dist:win --prefix desktop  # Windows
+```
+
+手动运行 Release Desktop 工作流可下载构建产物。推送 `v*` 标签会自动发布到 GitHub Releases。
 
 ## 一键启动（推荐评委使用）
 

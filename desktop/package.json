@@ -1,0 +1,32 @@
+{
+  "name": "paperfold-desktop",
+  "version": "0.2.0",
+  "description": "纸间 PaperFold — 3D 交互式儿童折纸学习软件",
+  "author": "PaperFold",
+  "private": true,
+  "main": "main.cjs",
+  "scripts": {
+    "prepare:web": "node scripts/prepare-assets.mjs",
+    "start": "npm run prepare:web && electron .",
+    "dist:mac": "npm run prepare:web && electron-builder --mac",
+    "dist:win": "npm run prepare:web && electron-builder --win"
+  },
+  "devDependencies": {"electron":"41.10.7","electron-builder":"26.18.0"},
+  "build": {
+    "appId": "com.paperfold.desktop",
+    "productName": "PaperFold",
+    "directories": {"output":"release","buildResources":"build"},
+    "files": ["main.cjs","app-dist/**/*","package.json"],
+    "mac": {"category":"public.app-category.education","icon":"build/icon.png","identity":null,"target":[{"target":"dmg","arch":["arm64"]}]},
+    "win": {"icon":"build/icon.png","target":[{"target":"nsis","arch":["x64"]},{"target":"portable","arch":["x64"]}]},
+    "nsis": {
+      "oneClick":false,
+      "allowToChangeInstallationDirectory":true,
+      "createDesktopShortcut":true,
+      "createStartMenuShortcut":true,
+      "artifactName":"${productName}-Setup-${version}-${arch}.${ext}"
+    },
+    "portable":{"artifactName":"${productName}-Portable-${version}-${arch}.${ext}"},
+    "dmg":{"artifactName":"${productName}-${version}-${arch}.${ext}"}
+  }
+}

@@ -6,3 +6,6 @@ __pycache__/
 .DS_Store
 *.pyc
 .env
+
+desktop/release/
+desktop/app-dist/
