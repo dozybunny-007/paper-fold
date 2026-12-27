@@ -4,13 +4,13 @@
 
 > **在线体验（支持电脑与手机，可直接安装为 PWA 应用）**：[https://zyn070909-alt.github.io/paper-fold/](https://zyn070909-alt.github.io/paper-fold/)
 
-纸间让儿童跟着三维动画折纸，也让成人把平面图解制作成可反复练习的教程。内置教程来自 PurelandFold 真实折叠序列。对于新图解，智谱 `glm-4v-flash` 提出候选步骤，成人对照原图微调，确定性三维折纸内核计算并校验每一步。
+纸间让儿童跟着三维动画折纸，也让成人把平面图解制作成可反复练习的教程。首页默认展示可旋转的立体千纸鹤。三套立体教程由 OrigamiSimulator 折痕图求解生成，另有八套 PurelandFold 平折教程。对于新图解，智谱 `glm-4v-flash` 提出候选步骤，成人对照原图微调，确定性三维折纸内核计算并校验每一步。
 
 ## 桌面客户端
 
 [前往 GitHub Releases 下载](https://github.com/zyn070909-alt/paper-fold/releases)。Apple 芯片 Mac 请选择 arm64 DMG，Windows x64 可选择 Setup 安装版或 Portable 便携版。当前构建未配置开发者证书，系统可能提示来源未验证。
 
-内置 8 套作品可离线使用。需要 AI 识别时，请按下文启动本地后端（端口 8000）。桌面端优先使用 18472 端口，端口被占用时会临时切换，原有存档将在端口恢复后重新可见。
+内置 11 套作品可离线使用。需要 AI 识别时，请按下文启动本地后端（端口 8000）。桌面端优先使用 18472 端口，端口被占用时会临时切换，原有存档将在端口恢复后重新可见。
 
 在仓库根目录安装依赖，然后在对应系统执行打包命令。产物位于 `desktop/release/`。
 
@@ -50,7 +50,7 @@ flowchart LR
     D -->|通过并确认| E[本地作品库]
     E --> F[3D 舞台]
     G[FOLD 文件] -->|浏览器解析| F
-    H[PurelandFold 内置教程] --> F
+    H[OrigamiSimulator 与 PurelandFold 内置教程] --> F
     F --> I[A4 打印]
 ```
 
@@ -70,10 +70,13 @@ flowchart LR
 
 ## 内置教程
 
-8 套教程均由 PurelandFold 数据集的折纸序列转换而来。步数按教程动作计算，初始纸张状态单独作为首帧。
+11 套教程中，前三套采用三维弹簧与折痕求解，其余八套由 PurelandFold 数据集的折纸序列转换而来。步数按教程动作计算，初始纸张状态单独作为首帧。
 
 | 模型 | 分类 | 步数 |
 | --- | --- | ---: |
+| 经典立体千纸鹤 | 飞行器 | 6 |
+| 传统立体双篷船 | 器物 | 5 |
+| 经典立体纸飞机 | 飞行器 | 5 |
 | 经典小帆船 | 器物 | 3 |
 | 懒洋洋小树懒 | 动物 | 4 |
 | 叽喳小鸟 | 飞行器 | 5 |
@@ -100,6 +103,7 @@ flowchart LR
 │   ├── schema.json
 │   └── tutorials.json
 └── scripts/
+    ├── import_origami_simulator.py  从 SVG 求解立体模型
     └── import_pureland_fold.py     从 PurelandFold 生成内置教程
 ```
 
@@ -173,14 +177,20 @@ Windows CMD 在 `backend` 目录执行 `.venv\Scripts\pytest.exe -v`。
 
 **重新生成教程数据**
 
-在仓库根目录执行以下命令。脚本通过 `curl` 联网读取 Hugging Face 上的 PurelandFold 数据，并覆盖 `shared/tutorials.json`。
+在仓库根目录运行 `python3 scripts/import_origami_simulator.py` 即可离线更新前三套教程，需要 NumPy。追加 `--fold-dir /tmp/paperfold3d` 可同时导出三份多帧 FOLD 1.2 文件。安装 Pillow 后可追加 `--preview /tmp/origami3d_check.png` 生成俯视、45° 斜视和侧视图。
+
+脚本按 SVG 折痕切分纸面，通过轴向弹簧、二面角弹簧与阻尼求解逐步收拢的纸张，关键帧收敛后统一校正总面积。千纸鹤和船使用方纸，纸飞机沿用原图的 3∶4 长方形。动画在关键帧之间线性插值，步骤文字提示观察重点。求解器没有纸层碰撞约束，插值期间也不保证等面积。
+
+如需重建全部 11 套，先联网从 Hugging Face 获取 PurelandFold 数据，再合并立体教程。第一条命令会覆盖 `shared/tutorials.json`。
 
 ```bash
 python3 scripts/import_pureland_fold.py
+python3 scripts/import_origami_simulator.py
 ```
 
 ## 致谢与许可证
 
-- 内置教程源自 Maya Moriya 等人（MIT 与 Weizmann Institute of Science）发布的 CC BY 4.0 数据集。[PurelandFold](https://huggingface.co/datasets/mayaweiz/PurelandFold)
+- 三张原始折痕图来自 [OrigamiSimulator](https://github.com/amandaghassaei/OrigamiSimulator)（Amanda Ghassaei，[MIT](shared/origami_simulator/LICENSE-MIT.txt)）。NumPy 实现参考其弹簧与折痕模型。
+- 八套平折教程源自 Maya Moriya 等人（MIT 与 Weizmann Institute of Science）发布的 CC BY 4.0 数据集。[PurelandFold](https://huggingface.co/datasets/mayaweiz/PurelandFold)
 - 感谢 MIT 的 Erik Demaine 等人参与开发的 FOLD 项目为折纸模型、折痕图和折叠状态提供开放的交换格式。[FOLD 1.2 开放格式标准](https://github.com/edemaine/fold)
 - PaperFold 项目代码采用 MIT 许可证。[LICENSE](LICENSE)

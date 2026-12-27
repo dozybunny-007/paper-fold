@@ -27,11 +27,11 @@ const filters = { '': '全部', 还没学: '还没学', ...categoryLabels }
 const textAction = 'min-h-11 px-2 text-sm text-[#685c80] hover:text-[#3E3354] hover:underline'
 
 const featuredLabels: Record<string, string> = {
-  yacht: '小帆船',
+  crane_3d: '千纸鹤',
+  boat_3d: '立体纸船',
+  airplane_3d: '纸飞机',
   fox_head: '小狐狸',
   tulip: '郁金香',
-  cat: '小猫咪',
-  cup: '小水杯',
 }
 
 function PaperColors({ paper }: Pick<Tutorial, 'paper'>) {
@@ -48,7 +48,7 @@ export function HomePage({ tutorials, onOpen, onImport }: HomePageProps) {
   const [query, setQuery] = useState('')
   const libraryRef = useRef<HTMLElement>(null)
   const [galleryOpen, setGalleryOpen] = useState(false)
-  const [demoId, setDemoId] = useState('yacht')
+  const [demoId, setDemoId] = useState('crane_3d')
   const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean)
   const isFiltering = terms.length > 0 || filter !== ''
   const completed = tutorials?.filter(tutorial => records[tutorial.id]?.completed).length ?? 0
@@ -213,7 +213,7 @@ export function HomePage({ tutorials, onOpen, onImport }: HomePageProps) {
         </div>
       </section>
       <footer className="mx-auto max-w-7xl px-5 pb-5 text-xs text-[#685c80] sm:px-8">
-        折纸模型来自 <a className="underline" href="https://huggingface.co/datasets/mayaweiz/PurelandFold">PurelandFold</a>（Maya Moriya 等，<a className="underline" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>），经坐标转换。
+        立体折痕图来自 <a className="underline" href="https://github.com/amandaghassaei/OrigamiSimulator">OrigamiSimulator</a>（Amanda Ghassaei，MIT）。平折模型来自 <a className="underline" href="https://huggingface.co/datasets/mayaweiz/PurelandFold">PurelandFold</a>（Maya Moriya 等，<a className="underline" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>），经坐标转换。
       </footer>
       {tutorials && <LearnedGalleryModal open={galleryOpen} onClose={() => setGalleryOpen(false)}
         tutorials={tutorials} progressMap={records} onOpenTutorial={replayTutorial} />}
