@@ -1,7 +1,6 @@
 import { origami3DTutorials } from '../origami3d/adapter'
-import bundledTutorials from '../../../shared/tutorials.json'
 
-import type { FoldAction, Tutorial, TutorialCollection } from '../geometry/types'
+import type { FoldAction, Tutorial } from '../geometry/types'
 export type { FoldAction, FoldFrame, FoldFrameFace, FoldHinge, LayerScope, Tutorial, TutorialCollection } from '../geometry/types'
 
 export interface GuidanceRequest {
@@ -48,7 +47,6 @@ export class DiagramUploadError extends Error {
   }
 }
 
-const localTutorials = bundledTutorials.tutorials as unknown as Tutorial[]
 const feedbackCopy: Record<GuidanceRequest['feedbackType'], Pick<GuidanceResponse, 'title' | 'message'>> = {
   confused: { title: '慢慢看这一折', message: '别着急，我们把这一步停在半折的样子，跟着 1、2、3 慢慢看：' },
   troubleshoot_crease: { title: '一起找折痕', message: '找不到折痕没关系，先看看画布上的虚线。' },
@@ -57,18 +55,7 @@ const feedbackCopy: Record<GuidanceRequest['feedbackType'], Pick<GuidanceRespons
 }
 
 export async function fetchTutorials(): Promise<{ tutorials: Tutorial[]; source: 'api' | 'local' }> {
-  try {
-    const response = await fetch('/api/tutorials')
-    if (response.ok) {
-      const data: TutorialCollection | null = await response.json()
-      if (Array.isArray(data?.tutorials) && data.tutorials.length > 0) {
-        return { tutorials: [...origami3DTutorials, ...data.tutorials], source: 'api' }
-      }
-    }
-  } catch {
-    // Built-in tutorials are bundled for offline use.
-  }
-  return { tutorials: [...origami3DTutorials, ...localTutorials], source: 'local' }
+  return { tutorials: origami3DTutorials, source: 'local' }
 }
 
 export async function fetchGuidance(
@@ -98,8 +85,7 @@ export async function fetchGuidance(
   }
 
   const { tutorialId, step, feedbackType } = payload
-  const tutorial = localTutorials.find(item => item.id === tutorialId)
-  const action = currentAction?.step === step ? currentAction : tutorial?.actions[step - 1]
+  const action = currentAction?.step === step ? currentAction : undefined
   const { title, message } = feedbackCopy[feedbackType]
   let tips: string[]
   switch (feedbackType) {
@@ -114,7 +100,7 @@ export async function fetchGuidance(
     case 'troubleshoot_direction': {
       const fold = action?.foldType === 'valley' ? '谷折' : '山折'
       tips = [
-        tutorial ? `先认颜色：正面是${tutorial.paper.frontName}，背面是${tutorial.paper.backName}。` : '先认一认纸的正面和背面。',
+        '先认一认纸的正面和背面。',
         `${action ? `这一步是${fold}。` : ''}谷折往自己怀里折，山折往背面折过去。`,
       ]
       break

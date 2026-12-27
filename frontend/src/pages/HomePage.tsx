@@ -15,13 +15,10 @@ interface HomePageProps {
 
 const difficultyLabels = { 入门: '轻松上手', 进阶: '小小高手', 挑战: '折纸达人' }
 export const categoryLabels: Record<string, string> = {
-  飞行器: '会飞的', 动物: '小动物', 自然: '大自然', 器物: '小物件',
-}
-const modelLabels: Record<string, string> = {
-  yacht: '帆船', fox_head: '狐狸', tulip: '郁金香', cat: '猫咪', cup: '水杯',
+  飞行器: '会飞的', 动物: '小动物', 器物: '小物件',
 }
 const searchAliases: Record<string, string> = {
-  飞行器: '会飞 纸飞机', 自然: '花草', 入门: '简单 初学', 进阶: '中等', 挑战: '较难',
+  飞行器: '会飞', 入门: '简单 初学', 进阶: '中等', 挑战: '较难',
 }
 const filters = { '': '全部', 还没学: '还没学', ...categoryLabels }
 const textAction = 'min-h-11 px-2 text-sm text-[#685c80] hover:text-[#3E3354] hover:underline'
@@ -60,7 +57,7 @@ export function HomePage({ tutorials, onOpen, onImport }: HomePageProps) {
   const visible = tutorials?.filter(tutorial => {
     const category = tutorial.category ?? ''
     const searchable = [
-      tutorial.title, tutorial.subtitle, category, tutorial.difficulty, modelLabels[tutorial.id],
+      tutorial.title, tutorial.subtitle, category, tutorial.difficulty,
       featuredLabels[tutorial.id], categoryLabels[category], difficultyLabels[tutorial.difficulty],
       searchAliases[category], searchAliases[tutorial.difficulty], searchAliases[tutorial.id],
     ].join(' ').toLowerCase()
@@ -142,7 +139,7 @@ export function HomePage({ tutorials, onOpen, onImport }: HomePageProps) {
                 <circle cx="10" cy="10" r="6" /><path d="m15 15 5 5" strokeLinecap="round" />
               </svg>
               <input type="search" aria-label="搜折纸作品" value={query} onChange={event => search(event.target.value)}
-                placeholder="搜作品，如：帆船、郁金香、小狐狸…" className="min-w-0 flex-1 bg-transparent text-sm !outline-none sm:text-base" />
+                placeholder="搜作品，如：千纸鹤、长船、小房子、青蛙…" className="min-w-0 flex-1 bg-transparent text-sm !outline-none sm:text-base" />
             </div>
             {demos.length > 0 && <div role="group" aria-label="切换三维预览" className="mt-3 flex flex-wrap items-center gap-1.5 text-xs text-[#685c80] sm:text-sm lg:text-xs xl:text-sm">
               <span>试试看：</span>
@@ -213,7 +210,7 @@ export function HomePage({ tutorials, onOpen, onImport }: HomePageProps) {
         </div>
       </section>
       <footer className="mx-auto max-w-7xl px-5 pb-5 text-xs text-[#685c80] sm:px-8">
-        <a className="underline" href="https://github.com/mihaistancu/origami">Origami in 3D (mihaistancu/origami, MIT)</a> · Maya Moriya 等 <a className="underline" href="https://huggingface.co/datasets/mayaweiz/PurelandFold">PurelandFold</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>)，经坐标转换。
+        3D 折纸引擎与模型来自 <a className="underline" href="https://github.com/mihaistancu/origami">Origami in 3D (mihaistancu/origami, MIT)</a>
       </footer>
       {tutorials && <LearnedGalleryModal open={galleryOpen} onClose={() => setGalleryOpen(false)}
         tutorials={tutorials} progressMap={records} onOpenTutorial={replayTutorial} />}
