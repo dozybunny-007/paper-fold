@@ -1,3 +1,6 @@
+import type { Tutorial } from '../geometry/types'
+
+const customTutorialsKey = 'paperfold:v1:custom-tutorials'
 const prefix = 'paperfold:v1:progress:'
 
 export interface TutorialProgress {
@@ -84,4 +87,35 @@ export function resetTutorialProgress(tutorialId: string): void {
 
 export function clearAllProgress(): void {
   for (const id of progressIds()) resetTutorialProgress(id)
+}
+
+export function getCustomTutorials(): Tutorial[] {
+  try {
+    const entries = JSON.parse(localStorage.getItem(customTutorialsKey) ?? '[]')
+    return Array.isArray(entries) ? entries.filter(entry => entry && typeof entry.id === 'string' &&
+      typeof entry.title === 'string' && entry.paper && Array.isArray(entry.actions) &&
+      Array.isArray(entry.finishMarks)) : []
+  } catch {
+    return []
+  }
+}
+
+export function saveCustomTutorial(tutorial: Tutorial): void {
+  try {
+    const tutorials = getCustomTutorials()
+    const index = tutorials.findIndex(item => item.id === tutorial.id)
+    if (index < 0) tutorials.push(tutorial)
+    else tutorials[index] = tutorial
+    localStorage.setItem(customTutorialsKey, JSON.stringify(tutorials))
+  } catch {
+    // Storage can be blocked or full.
+  }
+}
+
+export function deleteCustomTutorial(id: string): void {
+  try {
+    localStorage.setItem(customTutorialsKey, JSON.stringify(getCustomTutorials().filter(item => item.id !== id)))
+  } catch {
+    // Storage may be disabled.
+  }
 }

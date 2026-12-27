@@ -128,9 +128,15 @@ class GuidanceResponse(BaseModel):
     suggestPreviousStep: bool
 
 
+class VlmStatusResponse(BaseModel):
+    configured: bool
+    baseUrl: str
+    model: str
+
+
 class DiagramImportResponse(BaseModel):
     accepted: bool
-    mode: Literal["demo_unconfigured"]
+    mode: Literal["demo_unconfigured", "vlm_draft"]
     filename: str
     contentType: str
     sizeBytes: int
@@ -139,3 +145,8 @@ class DiagramImportResponse(BaseModel):
     message: str
     notice: str
     nextSteps: list[str]
+    provider: str | None = None
+    model: str | None = None
+    draftTutorial: Tutorial | None = None
+    stepConfidences: list[float] | None = None
+    warnings: list[str] = Field(default_factory=list)

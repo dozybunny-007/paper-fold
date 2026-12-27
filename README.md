@@ -1,10 +1,47 @@
 <img src="assets/icon.svg" width="56" height="56" alt="PaperFold">
 
-# PaperFold（纸间）
+# PaperFold（纸间）V0.2
 
-PaperFold 是面向儿童与家庭的交互式三维折纸学习系统，帮助孩子边看三维演示，边用手中的纸完成作品。
+纸间让儿童跟着三维动画折纸，也让成人把平面图解制作成可反复练习的教程。内置教程来自 PurelandFold 真实折叠序列。对于新图解，智谱 `glm-4v-flash` 提出候选步骤，成人对照原图微调，确定性三维折纸内核计算并校验每一步。
 
-## 核心功能
+## 一键启动（推荐评委使用）
+
+准备 Python 3.11+ 和带 npm 的 Node.js 22 LTS。首次运行需联网安装依赖。在仓库根目录启动。
+
+- **macOS / Linux** 运行 `./start.sh`。
+- **Windows** 双击 `start.bat`，或在 CMD 运行 `start.bat`。确保 `python` 命令可用。
+
+待服务启动后打开 <http://localhost:8000>。脚本自动创建虚拟环境、安装依赖，并在缺少首页时构建前端。按 Ctrl+C 停止服务。
+
+同一可信局域网内可将 localhost 换成运行脚本的电脑的局域网 IP。服务监听所有网卡，其他可访问服务的设备也能发起识别请求，请勿直接开放到公网。
+
+**更新前端后**，macOS / Linux 运行 `./start.sh --rebuild`。Windows 在 `frontend/` 下运行 `npm run build`，再重新启动。已有构建不会自动检查源码变化。
+
+**双端口开发** 在 macOS / Linux 运行 `./start.sh --dev`，打开 <http://localhost:5173>。Vite 将 `/api` 代理至 8000，后端开启自动重载。按 Ctrl+C 同时关闭两个服务。
+
+## 从图解到教程
+
+```mermaid
+flowchart LR
+    A[平面图解] --> B[VLM 步骤草案]
+    B --> C[成人双窗微调]
+    S[示例草案] --> C
+    C --> D{几何硬校验}
+    D -->|未通过，定位问题步骤| C
+    D -->|通过并确认| E[本地作品库]
+    E --> F[3D 舞台]
+    G[FOLD 文件] -->|浏览器解析| F
+    H[PurelandFold 内置教程] --> F
+    F --> I[A4 打印]
+```
+
+**成人双窗校验台** 将原图与 3D 预演并排展示。成人可逐步修改折痕端点、折向和步骤，核查面积守恒、移动面与静止面、折向及层范围。全部通过后才能确认发布。几何通过仍需人工判断步骤是否符合原图。
+
+**本地自定义作品管理** 支持将确认后的教程保存到当前浏览器，回到首页再次练习。自定义教程与作品架记录按站点保存在本地，切换端口、设备或浏览器不会自动同步，清除站点数据会丢失记录。
+
+## 四阶段交互与功能亮点
+
+孩子依次经过首页选作品、准备页选纸、步骤页跟折、完成后回看作品四个阶段。
 
 - **多帧三维折纸演示** · 内置教程使用 `foldFrames` 保存关键帧，通过 `hinges` 区分 180° 连续 U 形折脊、0° 平痕和开放纸边。模型以浅马卡龙色厚卡纸和深色描边呈现，支持绕模型 360° 旋转，切换步骤时自动回到默认斜俯视角。
 - **折前准备与逐步教学** · 首页提供实时三维预览、搜索和分类筛选。选定教程后，先在准备页切换单色纸或双色纸，所选配色会沿用到步骤页。步骤页提供播放、重播、小乌龟慢动作和「听一听」朗读，可用「上一步」和「我折好啦」推进练习。
@@ -47,48 +84,16 @@ PaperFold 是面向儿童与家庭的交互式三维折纸学习系统，帮助�
     └── import_pureland_fold.py     从 PurelandFold 生成内置教程
 ```
 
-## 本地运行与测试
+## 配置视觉大模型（可选）
 
-需要 Node.js 18.x 或 20+、npm 和 Python 3.11+。以下启动命令分别在两个终端中从仓库根目录执行。
+在仓库根目录复制配置模板。已有 `backend/.env` 时请直接编辑，避免覆盖。
 
-**启动后端**
+- macOS / Linux 使用 `cp backend/.env.example backend/.env`。
+- Windows CMD 使用 `copy backend\.env.example backend\.env`。
 
-```bash
-cd backend &&
-  python3 -m venv .venv &&
-  .venv/bin/pip install -e ".[dev]" &&
-  .venv/bin/uvicorn app.main:app --reload --port 8000
-```
+在 `backend/.env` 中填写 `VLM_API_KEY` 并重启服务。模板默认使用智谱免费视觉模型 `glm-4v-flash`，实际额度以平台账户为准。打开 <http://localhost:8000/api/vlm/status> 查看 `configured`，该字段仅表示已设置密钥。密钥只放在后端，请勿提交。启用识别后，后端会将图片发送到配置的模型服务。
 
-**启动前端**
-
-```bash
-cd frontend && npm install && npm run dev
-```
-
-打开 <http://localhost:5173>。开发服务器会将 `/api` 请求代理到本地后端的 8000 端口。
-
-**运行自动化测试**
-
-在 `frontend/` 中执行类型检查和 66 项测试。
-
-```bash
-npm run typecheck && npm test
-```
-
-在 `backend/` 中使用已安装开发依赖的虚拟环境运行 30 项测试。
-
-```bash
-.venv/bin/pytest -v
-```
-
-**重新生成教程数据**
-
-在仓库根目录执行以下命令。脚本通过 `curl` 联网读取 Hugging Face 上的 PurelandFold 数据，并覆盖 `shared/tutorials.json`。
-
-```bash
-python3 scripts/import_pureland_fold.py
-```
+**无密钥演示** 在导入页点击「手动创建 / 体验成人校验台」，即可微调、校验并发布。示例步骤与上传图片无关，此时没有运行识别。
 
 ## 后端 API
 
@@ -98,17 +103,55 @@ python3 scripts/import_pureland_fold.py
 | GET | `/api/tutorials` | 返回内置教程集合。 |
 | GET | `/api/tutorials/{tutorial_id}` | 按 ID 读取教程，未知 ID 返回 404。 |
 | POST | `/api/guidance` | 根据教程、当前步骤与反馈类型返回规则辅导。 |
-| POST | `/api/import/diagram` | 校验上传图片的 MIME 类型、文件头和大小，支持非空 PNG、JPEG、WebP，上限 10 MiB。 |
+| GET | `/api/vlm/status` | 返回 `configured`、`baseUrl` 和 `model`。 |
+| POST | `/api/import/diagram` | 使用 `multipart/form-data` 的 `file` 字段提交非空 PNG、JPEG 或 WebP，最大 10 MiB。检查 MIME、文件头和大小。 |
 
-图解上传接口在 V0.1 仅提供校验。当前未配置多模态视觉大模型（VLM）密钥，图片识别和折纸步骤生成列入后续路线图。
+图解接口未配置密钥时返回 `mode=demo_unconfigured`，仅完成文件校验。识别成功时返回 `mode=vlm_draft`，包含 `draftTutorial`、`stepConfidences` 和 `warnings`。格式错误或空文件返回 400，超限返回 413，模型提取失败返回 502。
 
-## 路线图（V0.2+）
+单端口模式下 FastAPI 从 `frontend/dist/` 提供静态文件，未匹配的非 API 页面请求回退到 `index.html`，未知 API 保留 404。可在 [FastAPI 交互文档](http://localhost:8000/docs) 查看请求结构。
 
-- 接入多模态视觉大模型，从上传的折纸图解生成候选步骤。
-- 增加成人双窗确认与微调流程，并排核对原始图解和三维预览，再确认识别结果。
+## 3 分钟答辩演示
+
+提前启动服务，准备一份从内置教程导出的 `.fold` 文件和一张折纸图解。
+
+| 时间 | 演示动作 |
+| --- | --- |
+| 0:00–0:25 | 首页切换模型，旋转实时 3D 预览，选择经典小帆船。 |
+| 0:25–0:45 | 准备页切换双色纸与单色纸，选定双色，进入步骤页展示配色联动。 |
+| 0:45–1:40 | 播放一次，再用小乌龟慢放。点「没看懂」观察半程定格，点「折错了」演示方向补救。打开「打印说明书」预览 A4，再取消打印。 |
+| 1:40–2:00 | 进入导入页，拖入 `.fold`，点击「立即 3D 播放 →」。 |
+| 2:00–3:00 | 回到导入页上传图解，打开识别草案或示例草案。对照原图调整折痕，检查逐步结果，通过后点击「确认并发布到作品库 →」，回首页找到新作品。 |
+
+## 自动化测试
+
+首次启动后，从仓库根目录分别执行以下命令。
+
+**前端类型检查、构建与 Vitest**
+
+```bash
+cd frontend
+npm run typecheck && npm run build && npm test
+```
+
+**后端 pytest（macOS / Linux）**
+
+```bash
+cd backend
+.venv/bin/pytest -v
+```
+
+Windows CMD 在 `backend` 目录执行 `.venv\Scripts\pytest.exe -v`。
+
+**重新生成教程数据**
+
+在仓库根目录执行以下命令。脚本通过 `curl` 联网读取 Hugging Face 上的 PurelandFold 数据，并覆盖 `shared/tutorials.json`。
+
+```bash
+python3 scripts/import_pureland_fold.py
+```
 
 ## 致谢与许可证
 
 - 内置教程源自 Maya Moriya 等人（MIT 与 Weizmann Institute of Science）发布的 CC BY 4.0 数据集。[PurelandFold](https://huggingface.co/datasets/mayaweiz/PurelandFold)
-- 感谢 FOLD 项目为折纸模型、折痕图和折叠状态提供开放的交换格式。[FOLD 开放格式标准](https://github.com/edemaine/fold)
+- 感谢 MIT 的 Erik Demaine 等人参与开发的 FOLD 项目为折纸模型、折痕图和折叠状态提供开放的交换格式。[FOLD 1.2 开放格式标准](https://github.com/edemaine/fold)
 - PaperFold 项目代码采用 MIT 许可证。[LICENSE](LICENSE)

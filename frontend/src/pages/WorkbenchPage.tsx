@@ -452,7 +452,7 @@ function StepWorkbench({ tutorial, onHome, onBackToPrepare, initialStep, onStepC
                     {waiting && <p>小帮手正在想办法…</p>}
                     {guidance && <div className="space-y-2 rounded-2xl bg-[#F6F6F2] p-4">
                       <h3 className="font-bold">{guidance.topic === 'confused' ? '这一步怎么折' : '折错了怎么办'}</h3>
-                      <ol className="list-decimal space-y-1 pl-5">{guidance.tips.map(tip => <li key={tip}>{foldingWords(tip)}</li>)}</ol>
+                      <ol className="list-decimal space-y-1 pl-5">{guidance.tips.map(tip => <li key={tip}>{foldingWords(tip).replace(/^\s*\d+[.、)）]\s*/, '')}</li>)}</ol>
                       {guidance.topic === 'confused' && <div className="flex flex-wrap gap-2">
                         <button className={secondaryButton} onClick={() => { setSlow(true); replay() }}>慢慢再看一遍</button>
                         <button className={secondaryButton} disabled={!speech.ttsSupported} onClick={() => {

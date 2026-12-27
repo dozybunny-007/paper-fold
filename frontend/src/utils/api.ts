@@ -24,7 +24,12 @@ export interface GuidanceResponse {
 
 export interface DiagramImportResponse {
   accepted: boolean
-  mode: 'demo_unconfigured'
+  mode: 'demo_unconfigured' | 'vlm_draft'
+  provider?: string | null
+  model?: string | null
+  draftTutorial?: Tutorial | null
+  stepConfidences?: number[] | null
+  warnings?: string[]
   filename: string
   contentType: string
   sizeBytes: number
@@ -138,10 +143,25 @@ export async function uploadDiagram(file: File): Promise<DiagramImportResponse> 
     const detail: unknown = data?.detail
     const message = typeof detail === 'string' && detail.trim() ? detail : null
     const fallback = response.status === 413 ? '图片大小不能超过 10 MB。' : '图解校验失败，请检查图片后再试。'
-    throw new DiagramUploadError(response.status >= 500 ? connectionMessage : message ?? fallback, response.status)
+    throw new DiagramUploadError(response.status >= 500 && !/\p{Script=Han}/u.test(message ?? '') ? connectionMessage : message ?? fallback, response.status)
   }
-  if (data?.mode !== 'demo_unconfigured' || typeof data.accepted !== 'boolean') {
+  if ((data?.mode !== 'demo_unconfigured' && data?.mode !== 'vlm_draft') || typeof data.accepted !== 'boolean') {
     throw new DiagramUploadError('图解校验服务返回了无法识别的结果，请稍后再试。', response.status)
   }
   return data
+}
+
+export type VlmStatusResponse = { configured: boolean; baseUrl: string; model: string }
+
+export async function fetchVlmStatus(): Promise<VlmStatusResponse | null> {
+  try {
+    const response = await fetch('/api/vlm/status')
+    if (!response.ok) return null
+    const data: VlmStatusResponse | null = await response.json()
+    if (typeof data?.configured === 'boolean' && typeof data.baseUrl === 'string' &&
+        typeof data.model === 'string') return data
+  } catch {
+    // Image import can still show its own connection status.
+  }
+  return null
 }

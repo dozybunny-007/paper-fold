@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { HomePage } from './pages/HomePage'
 import { ImportPage } from './pages/ImportPage'
-import { getTutorialProgress } from './utils/storage'
+import { deleteCustomTutorial, getCustomTutorials, getTutorialProgress } from './utils/storage'
 import type { PreparePageProps } from './pages/PreparePage'
 import { fetchTutorials, type Tutorial } from './utils/api'
 
@@ -26,7 +26,12 @@ function tutorialHash(id: string, stepIndex: number) {
 }
 
 export default function App() {
-  const [tutorials, setTutorials] = useState<Tutorial[] | null>(null)
+  const [builtIns, setBuiltIns] = useState<Tutorial[] | null>(null)
+  const [customTutorials, setCustomTutorials] = useState(getCustomTutorials)
+  const tutorials = builtIns && [
+    ...builtIns.filter(item => !customTutorials.some(custom => custom.id === item.id)),
+    ...customTutorials,
+  ]
   const [imported, setImported] = useState<Tutorial[]>([])
   const [paperColorMode, setPaperColorMode] = useState<PreparePageProps['paperColorMode']>('bicolor')
   const currentHash = useRef(window.location.hash || '#/')
@@ -36,7 +41,7 @@ export default function App() {
   useEffect(() => {
     let active = true
     void fetchTutorials().then(result => {
-      if (active) setTutorials(result.tutorials)
+      if (active) setBuiltIns(result.tutorials)
     })
     return () => { active = false }
   }, [])
@@ -69,7 +74,15 @@ export default function App() {
 
   const goHome = () => navigate('#/')
   const [path, query] = hash.split('?')
-  if (path === '#/import') return <ImportPage onHome={goHome} onPlay={tutorial => {
+  if (path === '#/import') return <ImportPage onHome={goHome} customTutorials={customTutorials}
+    onDeleteCustomTutorial={id => {
+      deleteCustomTutorial(id)
+      setCustomTutorials(getCustomTutorials())
+    }} onPublishTutorial={tutorial => {
+    setCustomTutorials(getCustomTutorials())
+    navigate(prepareHash(tutorial.id))
+  }} onPlay={tutorial => {
+    if (!tutorial.foldFrames) return navigate(prepareHash(tutorial.id))
     setImported(models => [...models, tutorial])
     navigate(tutorialHash(tutorial.id, 0))
   }} />
@@ -77,10 +90,10 @@ export default function App() {
   const isPrepare = path.startsWith('#/prepare/')
   if (isPrepare || path.startsWith('#/tutorial/')) {
     const localModel = imported.find(model => path === `#/tutorial/${encodeURIComponent(model.id)}`)
-    if (!tutorials && !localModel) return loading
-    const tutorial = localModel ?? tutorials?.find(item => path === (isPrepare
+    const tutorial = localModel ?? (tutorials ?? customTutorials).find(item => path === (isPrepare
       ? prepareHash(item.id)
       : `#/tutorial/${encodeURIComponent(item.id)}`))
+    if (!tutorial && !tutorials) return loading
     if (tutorial) {
       const preparePath = prepareHash(tutorial.id)
       const lastStep = Math.max(0, tutorial.actions.length - 1)
