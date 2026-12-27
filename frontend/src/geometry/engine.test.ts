@@ -24,9 +24,8 @@ describe('tutorial folds', () => {
     expect(polygonsOverlap2D(concave, [...concave].reverse())).toBe(true)
   })
 
-  it('contains the eleven selected tutorials in order', () => {
+  it('contains the eight selected tutorials in order', () => {
     expect(tutorials.map(({ id }) => id)).toEqual([
-      'crane_3d', 'boat_3d', 'airplane_3d',
       'yacht', 'sloth', 'bird', 'tulip', 'fox_head', 'cat', 'cup', 'rabbit_head_v2',
     ])
     for (const { actions } of tutorials) {
@@ -50,14 +49,14 @@ describe('tutorial folds', () => {
     }
   })
 
-  it.each(tutorials.slice(3))('uses reflected targets for every crease in $id', tutorial => {
+  it.each(tutorials)('uses reflected targets for every crease in $id', tutorial => {
     for (const { crease, movingPoint, targetPoint } of tutorial.actions) {
       const [x, y] = reflectPointAcrossLine(movingPoint, crease.start, crease.end)
       expect(Math.hypot(x - targetPoint[0], y - targetPoint[1])).toBeLessThan(1e-3)
     }
   })
 
-  it.each(tutorials.slice(3))('plays every imported transition as a rigid motion in $id', tutorial => {
+  it.each(tutorials)('plays every imported transition as a rigid motion in $id', tutorial => {
     for (const [index, frame] of tutorial.foldFrames!.slice(1).entries()) {
       const transition = frame.transition!
       expect(['fold', 'unfold', 'flip']).toContain(transition.kind)
@@ -90,26 +89,6 @@ describe('tutorial folds', () => {
     }
   })
 
-  it.each(tutorials.slice(0, 3))('preserves 3D area and interpolates $id', tutorial => {
-    let before = computeStateAtStep(tutorial, 0)
-    const area = computeTotalArea(before)
-    for (const [index, frame] of tutorial.foldFrames!.slice(1).entries()) {
-      expect(frame.transition?.kind).toBe('morph')
-      const after = computeStateAtStep(tutorial, index + 1)
-      expect(Math.abs(computeTotalArea(after) - area)).toBeLessThan(5e-5)
-      const mid = computeAnimatedState(tutorial, index, 0.5)
-      mid.faces.forEach((face, i) => {
-        expect(face.id).toBe(after.faces[i].id)
-        face.vertices3D.forEach((vertex, j) => vertex.forEach((value, k) => {
-          expect(value).toBeCloseTo((before.faces[i].vertices3D[j][k] + after.faces[i].vertices3D[j][k]) / 2, 9)
-        }))
-      })
-      before = after
-    }
-    const zs = before.faces.flatMap(face => face.vertices3D.map(point => point[2]))
-    expect(Math.max(...zs) - Math.min(...zs)).toBeGreaterThan(0.20)
-  })
-
   it.each(tutorials)('rewinds and replays $id deterministically', tutorial => {
     const states = [computeStateAtStep(tutorial, 0)]
     for (const action of tutorial.actions) {
@@ -126,7 +105,7 @@ describe('tutorial folds', () => {
 })
 
 describe('fold geometry', () => {
-  const tutorial = { ...tutorials[3], foldFrames: undefined }
+  const tutorial = { ...tutorials[0], foldFrames: undefined }
   const initial = createInitialState({ ...tutorial.paper, shape: 'square' })
 
   it('clips a square and reflects across an infinite diagonal', () => {

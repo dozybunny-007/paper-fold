@@ -5,7 +5,7 @@ interface CompletionCardProps {
   progress: TutorialProgress
   onRestart: () => void
   onPrint: () => void
-  onExport: () => void
+  onExport?: () => void
   onHome: () => void
 }
 
@@ -24,7 +24,7 @@ export function CompletionCard({ progress, onRestart, onPrint, onExport, onHome 
       <div className="grid gap-2 sm:grid-cols-2">
         <button className="disney-btn-primary sm:col-span-2" onClick={onRestart}><ReplayIcon />再折一次</button>
         <button className="disney-btn-glass" onClick={onPrint}><PrinterIcon />打印 A4 说明书</button>
-        <button className="disney-btn-glass" onClick={onExport}><DownloadIcon />保存模型文件</button>
+        {onExport && <button className="disney-btn-glass" onClick={onExport}><DownloadIcon />保存模型文件</button>}
         <button className="disney-btn-glass sm:col-span-2" onClick={onHome}><ArrowLeftIcon />再去选一个</button>
       </div>
       <p className="text-xs text-[#685c80]">学习记录只留在当前设备里，不会上传哦。</p>

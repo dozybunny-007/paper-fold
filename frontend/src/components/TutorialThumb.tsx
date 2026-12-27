@@ -46,6 +46,11 @@ function FinishDetail({ mark }: { mark: FinishMark }) {
 }
 
 export function TutorialThumb({ tutorial, className, cardstock }: { tutorial: Tutorial; className?: string; cardstock?: boolean }) {
+  if (tutorial.thumbUrl) return <img src={tutorial.thumbUrl} alt={tutorial.title} className={className} style={{objectFit:'contain',objectPosition:'center'}} />
+  return <FlatThumb tutorial={tutorial} className={className} cardstock={cardstock} />
+}
+
+function FlatThumb({tutorial,className,cardstock}: {tutorial: Tutorial; className?: string; cardstock?: boolean}) {
   const state = useMemo(() => computeStateAtStep(tutorial, tutorial.actions.length), [tutorial])
   // An oblique projection keeps raised folds visible in the gallery.
   if (tutorial.is3D || cardstock) {

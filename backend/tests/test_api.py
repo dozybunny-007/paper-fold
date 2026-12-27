@@ -37,9 +37,8 @@ def test_tutorial_collection_matches_shared_contract():
     response = client.get("/api/tutorials")
     assert response.status_code == 200
     tutorials = response.json()["tutorials"]
-    assert len(tutorials) == 11
+    assert len(tutorials) == 8
     assert {tutorial["id"] for tutorial in tutorials} == {
-        "crane_3d", "boat_3d", "airplane_3d",
         "yacht", "sloth", "bird", "tulip", "fox_head", "cat", "cup", "rabbit_head_v2",
     }
     assert response.json() == SHARED_TUTORIALS

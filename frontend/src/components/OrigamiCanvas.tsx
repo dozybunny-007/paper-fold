@@ -346,7 +346,13 @@ function easeInOutCubic(progress: number) {
   return t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2
 }
 
-export function OrigamiCanvas({
+import { Origami3DStage } from './Origami3DStage'
+
+export function OrigamiCanvas(props: OrigamiCanvasProps) {
+  return props.tutorial.engineModelId ? <Origami3DStage {...props} /> : <FlatCanvas {...props} />
+}
+
+function FlatCanvas({
   tutorial, stepIndex, progress, isCompleted = false, resetCameraSignal,
   displayMode = 'step', paperColorMode = 'bicolor', autoRotate = false, className,
 }: OrigamiCanvasProps) {

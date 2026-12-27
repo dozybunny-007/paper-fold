@@ -1,3 +1,4 @@
+import { origami3DTutorials } from '../origami3d/adapter'
 import bundledTutorials from '../../../shared/tutorials.json'
 
 import type { FoldAction, Tutorial, TutorialCollection } from '../geometry/types'
@@ -61,19 +62,26 @@ export async function fetchTutorials(): Promise<{ tutorials: Tutorial[]; source:
     if (response.ok) {
       const data: TutorialCollection | null = await response.json()
       if (Array.isArray(data?.tutorials) && data.tutorials.length > 0) {
-        return { tutorials: data.tutorials, source: 'api' }
+        return { tutorials: [...origami3DTutorials, ...data.tutorials], source: 'api' }
       }
     }
   } catch {
     // Built-in tutorials are bundled for offline use.
   }
-  return { tutorials: localTutorials, source: 'local' }
+  return { tutorials: [...origami3DTutorials, ...localTutorials], source: 'local' }
 }
 
 export async function fetchGuidance(
   payload: GuidanceRequest,
   currentAction?: FoldAction,
 ): Promise<GuidanceResponse> {
+  const model = origami3DTutorials.find(t => t.id === payload.tutorialId)
+  if (model) {
+    const action = currentAction?.step === payload.step ? currentAction : model.actions[payload.step - 1]
+    if (action) return { mode:'rule_demo', tutorialId:model.id, step:payload.step,
+      title:action.shortInstruction, message:action.instruction, tips:[action.instruction,action.hint],
+      suggestedSpeed:'slow', suggestPreviousStep:false }
+  }
   try {
     const response = await fetch('/api/guidance', {
       method: 'POST',

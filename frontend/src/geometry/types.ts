@@ -68,6 +68,8 @@ export interface FoldFrame {
 }
 
 export interface Tutorial {
+  engineModelId?: string
+  thumbUrl?: string
   id: string
   title: string
   subtitle: string

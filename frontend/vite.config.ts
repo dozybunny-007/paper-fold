@@ -10,6 +10,7 @@ export default defineConfig({
     rollupOptions: {
       output: {
         manualChunks(id) {
+          if (id.includes('/origami3d/')) return 'origami3d'
           if (id.includes('/node_modules/three/')) return 'three-vendor'
           if (/node_modules\/(react|react-dom)\//.test(id)) return 'react-vendor'
         },

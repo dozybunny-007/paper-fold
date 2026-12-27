@@ -101,18 +101,19 @@ export function PrintableManual({ tutorial }: { tutorial: Tutorial }) {
           反面<span aria-hidden="true" className="printable-manual-swatch" style={{ backgroundColor: paper.backColor }} />{paper.backName}
           {' · 共 '}{actions.length} 步
         </p>
+      {tutorial.engineModelId && <img src={tutorial.thumbUrl} width={150} alt={title} />}
       </header>
       <div className="grid grid-cols-2 gap-4 printable-manual-grid">
         {actions.map((action, index) => {
           const transition = tutorial.foldFrames?.[index + 1]?.transition
-          const showGuides = !tutorial.foldFrames || (transition?.kind === 'fold' && !!transition.crease)
+          const showGuides = !tutorial.engineModelId && (!tutorial.foldFrames || (transition?.kind === 'fold' && !!transition.crease))
           return (
             <article key={action.id} className="break-inside-avoid printable-manual-card">
               <h3>
                 第 {action.step} 步
                 {showGuides && <span className="printable-manual-fold-type">{action.foldType === 'valley' ? '往前折（谷折）' : '往后折（山折）'}</span>}
               </h3>
-              <StepDiagram state={computeStateAtStep(tutorial, showGuides ? index : index + 1)} action={action} showGuides={showGuides} />
+              {!tutorial.engineModelId && <StepDiagram state={computeStateAtStep(tutorial, showGuides ? index : index + 1)} action={action} showGuides={showGuides} />}
               <p><strong>{action.shortInstruction}</strong></p>
               <p>{action.instruction.replaceAll('谷折', '往前折').replaceAll('山折', '往后折')}</p>
             </article>

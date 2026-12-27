@@ -240,7 +240,7 @@ function StepWorkbench({ tutorial, onHome, onBackToPrepare, initialStep, onStepC
           : '记住“往后折（朝背面）”。如果折反了，先摊回去，再沿着刚才的折痕往后折。',
       ],
     }
-    setGuidance({ topic, tips: tips[topic] })
+    setGuidance({ topic, tips: tutorial.engineModelId ? response.tips : tips[topic] })
     setWaiting(false)
   }
 
@@ -295,6 +295,7 @@ function StepWorkbench({ tutorial, onHome, onBackToPrepare, initialStep, onStepC
   const FoldIcon = foldType === 'valley' ? ValleyFoldIcon : MountainFoldIcon
 
   function downloadFold() {
+    if (tutorial.engineModelId) return
     const base = computeStateAtStep(tutorial, completed ? total : stepIndex)
     // Match the cubic easing used by OrigamiCanvas.
     const t = progress
@@ -351,7 +352,7 @@ function StepWorkbench({ tutorial, onHome, onBackToPrepare, initialStep, onStepC
                   onClick={() => { toggleMicrophone(); closeMore() }}><MicIcon />语音控步 · {speech.isListening ? '关闭麦克风' : '打开麦克风'}</button>
                 <button className={`${secondaryButton} !justify-start`} onClick={() => { setCameraReset(value => value + 1); closeMore() }}><ResetViewIcon />摆正纸张</button>
                 <button className={`${secondaryButton} !justify-start`} onClick={() => { closeMore(); print() }}><PrinterIcon />打印说明书</button>
-                <button className={`${secondaryButton} !justify-start`} onClick={() => { downloadFold(); closeMore() }}><DownloadIcon />保存模型文件（家长/老师）</button>
+                {!tutorial.engineModelId && <button className={`${secondaryButton} !justify-start`} onClick={() => { downloadFold(); closeMore() }}><DownloadIcon />保存模型文件（家长/老师）</button>}
                 <button className={`${secondaryButton} !justify-start`} aria-expanded={showLegend} aria-controls="paper-legend"
                   onClick={() => setShowLegend(value => !value)}><QuestionCircleIcon />正反纸色说明</button>
                 <div id="paper-legend" hidden={!showLegend}>
@@ -401,7 +402,7 @@ function StepWorkbench({ tutorial, onHome, onBackToPrepare, initialStep, onStepC
             </section>
 
             <section className="instruction-panel bygga-card p-5 sm:p-6" aria-label="跟着一步步折">
-              {completed ? <CompletionCard progress={record} onHome={onHome} onPrint={print} onExport={downloadFold} onRestart={() => {
+              {completed ? <CompletionCard progress={record} onHome={onHome} onPrint={print} onExport={tutorial.engineModelId ? undefined : downloadFold} onRestart={() => {
                 clearFeedback()
                 updateRecord(newRecord(tutorial.id))
                 if (stepIndex !== 0) onStepChange?.(0)
@@ -416,7 +417,7 @@ function StepWorkbench({ tutorial, onHome, onBackToPrepare, initialStep, onStepC
                   <div>
                     <div className="flex flex-wrap items-center gap-2 text-sm font-semibold">
                       <span>第 {stepIndex + 1} / {total} 步</span>
-                      {showFoldType && <span className={stepTag}>
+                      {!tutorial.engineModelId && showFoldType && <span className={stepTag}>
                         <FoldIcon width={16} height={16} />{foldType === 'valley' ? '往前折' : '往后折'}
                       </span>}
                       {Boolean(action.angleDeg && action.angleDeg < 180) && <span className={stepTag}><Cube3DIcon width={14} height={14} />立起来折</span>}
