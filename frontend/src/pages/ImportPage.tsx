@@ -1,3 +1,4 @@
+import { VLM_PRESETS, loadVlmConfig, saveVlmConfig, clearVlmConfig, testVlmConnection, recognizeDiagramWithClientVlm, hasDesktopProxy, type VlmClientConfig } from '../utils/vlmClient'
 import { useEffect, useRef, useState } from 'react'
 import { AlertIcon, ArrowLeftIcon, CheckIcon, UploadIcon } from '../components/Icons'
 import { createReviewStep, DiagramReviewEditor } from '../components/DiagramReviewEditor'
@@ -40,6 +41,7 @@ export function ImportPage({ onHome, onPlay, onPublishTutorial, customTutorials,
   onPlay: (tutorial: Tutorial) => void
   onPublishTutorial: (tutorial: Tutorial) => void
 }) {
+  const [client, setClient] = useState(loadVlmConfig)
   const input = useRef<HTMLInputElement>(null)
   const request = useRef(0)
   const [file, setFile] = useState<File | null>(null)
@@ -111,7 +113,11 @@ export function ImportPage({ onHome, onPlay, onPublishTutorial, customTutorials,
     setError('')
     setResult(null)
     try {
-      const response = await uploadDiagram(file)
+      if (!client && !status?.configured) {
+        setError('请点击上方「连接视觉大模型」填写密钥，或选择「手动创建 / 体验成人校验台」、拖入 .fold 文件。')
+        return
+      }
+      const response = client ? await recognizeDiagramWithClientVlm(file, client) : await uploadDiagram(file)
       if (id !== request.current) return
       setResult(response)
       if (response.mode === 'vlm_draft' && response.draftTutorial) {
@@ -119,7 +125,7 @@ export function ImportPage({ onHome, onPlay, onPublishTutorial, customTutorials,
       }
     } catch (error) {
       if (id !== request.current) return
-      if (status === null) {
+      if (!client && status === null) {
         setError('暂时无法连接识图服务。可直接点击「手动创建 / 体验成人校验台」，或拖入 .fold 文件播放。')
         return
       }
@@ -136,10 +142,7 @@ export function ImportPage({ onHome, onPlay, onPublishTutorial, customTutorials,
       <div className={`mx-auto space-y-6 px-5 py-8 sm:py-12 ${review ? 'max-w-7xl' : 'max-w-3xl'}`}>
         <button className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border px-3 py-2 text-sm font-semibold hover:brightness-95 disabled:opacity-40 [&>svg]:shrink-0 border-[#E6E6E0] bg-white text-[#181818]" onClick={onHome}><ArrowLeftIcon />回首页</button>
         <h1 className="text-4xl font-bold sm:text-5xl">{review ? '成人校验台' : '导入折纸文件'}</h1>
-        <p className="text-sm text-[#565650]" role="status">{status === undefined ? '正在检查视觉模型状态…'
-          : status === null ? '在线体验模式 · 可直接拖入 .fold 文件播放或体验成人校验台（本地运行 ./start.sh 可连接视觉大模型识图）'
-            : status.configured ? `视觉模型已就绪 · ${status.model}`
-              : '尚未配置视觉模型密钥（可在 backend/.env 配置智谱 glm-4v-flash）'}</p>
+        {!review && <Connection saved={client} onChange={setClient} backend={status} />}
         {review ? <DiagramReviewEditor key={review.draft.id} initialDraft={review.draft}
           sourceImageUrl={preview} stepConfidences={review.response?.stepConfidences}
           modelLabel={review.response ? (review.response.model || review.response.provider || 'AI') + ' 草案' : '示例草案'}
@@ -167,7 +170,7 @@ export function ImportPage({ onHome, onPlay, onPublishTutorial, customTutorials,
             <figcaption className="break-all text-sm">{file.name} · {sizeLabel(file.size)}</figcaption>
           </figure>}
           {!isFold && <button className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border px-3 py-2 text-sm font-semibold hover:brightness-95 disabled:opacity-40 [&>svg]:shrink-0 border-[#181818] bg-[#181818] text-white" disabled={!file || pending} onClick={() => void submit()}>
-            <UploadIcon />{pending ? '正在检查…' : '检查这张图'}
+            <UploadIcon />{pending ? '正在处理…' : client || status?.configured ? '开始 AI 识图并生成步骤' : '检查这张图'}
           </button>}
           <div aria-live="polite">
             {isFold && pending && <p>正在读取 FOLD 文件…</p>}
@@ -212,4 +215,81 @@ export function ImportPage({ onHome, onPlay, onPublishTutorial, customTutorials,
       </div>
     </main>
   )
+}
+
+function presetConfig(p = VLM_PRESETS[0]) {
+  return { providerId: p.id, baseUrl: p.baseUrl, model: p.model, apiKey: '' }
+}
+
+function Connection({ saved, onChange, backend }: {
+  saved: VlmClientConfig | null
+  onChange: (value: VlmClientConfig | null) => void
+  backend?: VlmStatusResponse | null
+}) {
+  const [open, setOpen] = useState(false)
+  const [visible, setVisible] = useState(false)
+  const [desktop, setDesktop] = useState<boolean>()
+  const [form, setForm] = useState(saved ?? presetConfig())
+  const [message, setMessage] = useState('')
+  const [testing, setTesting] = useState(false)
+  useEffect(() => { void hasDesktopProxy().then(setDesktop) }, [])
+  const preset = VLM_PRESETS.find(p => p.id === form.providerId)
+  const primary = 'rounded-lg bg-[#181818] px-4 py-3 font-semibold text-white'
+  function edit(next: VlmClientConfig) {
+    setMessage('')
+    setForm(next)
+  }
+  function persist(clear: boolean) {
+    try {
+      const next = clear ? null : saveVlmConfig(form)
+      if (clear) clearVlmConfig()
+      onChange(next)
+      setForm(next ?? presetConfig())
+      setVisible(false)
+      setMessage(clear ? '已清除本机密钥。' : '配置已保存，可收起配置并上传图片。')
+    } catch (e) {
+      setMessage(e instanceof Error && !(e instanceof DOMException) ? e.message : '无法访问本地存储，请检查浏览器权限。')
+    }
+  }
+  return <section className="bygga-card space-y-4 p-5 text-sm sm:p-7">
+    <div className="flex flex-wrap items-center justify-between gap-4">
+      <div className="min-w-48 flex-1 break-all">
+        <h2 className="mb-1 text-lg font-bold">视觉大模型连接</h2>
+        <p role="status">{saved ? '视觉模型已连接 · '+saved.model+'（本机密钥）'
+          : backend?.configured ? '视觉模型已连接 · '+backend.model+'（本地后端）'
+          : backend === undefined ? '正在检查视觉模型状态…'
+          : '尚未连接视觉大模型 · 点击配置 API Key 即可拍照/传图自动生成 3D 步骤'}</p>
+      </div>
+      <button className={primary} aria-expanded={open} onClick={() => { setVisible(false); setOpen(!open) }}>
+        {open ? '收起配置' : saved ? '修改配置' : backend?.configured ? '自定义密钥' : '连接视觉大模型'}
+      </button>
+    </div>
+    {open && <fieldset disabled={testing} className="min-w-0 space-y-4 border-t pt-4 [&_button]:rounded-lg [&_button]:border [&_button]:px-3 [&_button]:py-2">
+      <div className="flex flex-wrap gap-2">{VLM_PRESETS.map(p =>
+        <button key={p.id} title={p.name} aria-pressed={preset === p} className="aria-pressed:border-black aria-pressed:bg-[#F6F6F2]"
+          onClick={() => { setVisible(false); edit(presetConfig(p)) }}>{p.name.split(/[（ ]/)[0]}</button>)}</div>
+      {preset?.docsUrl && <a className="underline" href={preset.docsUrl} target="_blank" rel="noreferrer">前往服务商获取 API Key ↗</a>}
+      {desktop === false && preset?.corsReady === false && <p>智谱网页直连可能受跨域限制，建议使用桌面端或本地后端。</p>}
+      {(['baseUrl','model','apiKey'] as const).map((field,i) => <div key={field} className="flex items-end gap-2">
+        <label className="min-w-0 flex-1">{['接口地址 (Base URL)','模型名称 (Model)','API Key'][i]}
+          <input className="mt-1 block w-full rounded-lg border p-2" autoComplete="off" spellCheck={false}
+            type={field === 'apiKey' && !visible ? 'password' : 'text'} value={form[field]}
+            onChange={e => edit({...form, ...(field === 'baseUrl' ? {apiKey:'',providerId:'custom'} : {}), [field]:e.target.value})} />
+        </label>
+        {field === 'apiKey' && <button onClick={() => setVisible(!visible)}>{visible ? '隐藏' : '显示'}</button>}
+      </div>)}
+      <p className="text-[#565650]">密钥仅保存在你当前设备的本地存储中，不会上传到 PaperFold 服务器。识图时图片和密钥会发送至所填接口，请确认地址可信。</p>
+      <div className="flex flex-wrap gap-2">
+        <button onClick={async () => {
+          setTesting(true)
+          setMessage('正在测试连接…')
+          setMessage((await testVlmConnection(form)).message)
+          setTesting(false)
+        }}>测试连接</button>
+        <button className={primary} onClick={() => persist(false)}>保存配置</button>
+        {saved && <button onClick={() => persist(true)}>清除密钥</button>}
+      </div>
+      <p role="status">{message}</p>
+    </fieldset>}
+  </section>
 }

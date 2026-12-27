@@ -11,6 +11,44 @@ const mime = {
   mp4: 'video/mp4', mp3: 'audio/mpeg', pdf: 'application/pdf', txt: 'text/plain'
 }
 
+const https = require('https')
+
+async function proxy(req, res) {
+  const fail = code => res.writeHead(code).end()
+  const chunks = []
+  let bytes = 0
+  try {
+    for await (const chunk of req) {
+      bytes += chunk.length
+      if (bytes > 16 * 1024 * 1024) return fail(413)
+      chunks.push(chunk)
+    }
+    const { baseUrl, apiKey, model, messages, max_tokens } = JSON.parse(Buffer.concat(chunks).toString())
+    const url = new URL(baseUrl)
+    const local = url.protocol === 'http:' && ['127.0.0.1', 'localhost'].includes(url.hostname)
+    if ((!local && url.protocol !== 'https:') || url.username || url.password || url.search || url.hash ||
+        typeof apiKey !== 'string' || !apiKey || typeof model !== 'string' || !model || !Array.isArray(messages)) return fail(400)
+    url.pathname = url.pathname.replace(/\/+$/, '') + '/chat/completions'
+    const upstream = (local ? http : https).request(url, {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + apiKey, 'Content-Type': 'application/json' }
+    }, response => {
+      res.writeHead(response.statusCode, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' })
+      response.on('error', () => res.destroy()).pipe(res)
+    })
+    const timer = setTimeout(() => {
+      if (!res.headersSent) fail(504)
+      upstream.destroy()
+    }, 45000)
+    res.on('close', () => { clearTimeout(timer); upstream.destroy() })
+    upstream.on('error', () => {
+      if (!res.headersSent) fail(502)
+      else if (!res.writableEnded) res.destroy()
+    })
+    upstream.end(JSON.stringify({ model, messages, max_tokens }))
+  } catch { if (!res.headersSent) fail(400) }
+}
+
 function serve(req, res) {
   const fail = code => res.writeHead(code).end()
   const host = '127.0.0.1:' + req.socket.localPort
@@ -18,6 +56,16 @@ function serve(req, res) {
   let name
   try { name = decodeURIComponent(req.url.split('?')[0]) } catch { return fail(400) }
   if (!name.startsWith('/') || /[\\:\0]/.test(name) || name.split('/').includes('..')) return fail(403)
+  if (name === '/api/vlm/proxy-status' || name === '/api/vlm/proxy') {
+    if (req.socket.remoteAddress !== '127.0.0.1' || (req.headers['sec-fetch-site'] && req.headers['sec-fetch-site'] !== 'same-origin')) return fail(403)
+    if (name.endsWith('-status')) {
+      if (req.method !== 'GET') return fail(405)
+      return res.writeHead(200, { 'Content-Type': 'application/json' }).end('{"available":true}')
+    }
+    if (req.method !== 'POST') return fail(405)
+    if (req.headers.origin !== 'http://' + host) return fail(403)
+    return proxy(req, res)
+  }
   if (req.url.startsWith('/api/')) {
     const upstream = http.request({
       hostname: '127.0.0.1', port: 8000, path: req.url, method: req.method,
@@ -26,7 +74,7 @@ function serve(req, res) {
       res.writeHead(response.statusCode, response.headers)
       response.on('error', () => res.destroy()).pipe(res)
     })
-    upstream.setTimeout(1200, () => upstream.destroy())
+    upstream.setTimeout(name.startsWith('/api/import/') ? 45000 : 1200, () => upstream.destroy())
     upstream.on('error', () => {
       if (res.headersSent) return res.destroy()
       res.writeHead(404, { 'Content-Type': 'application/json' }).end('{"detail":"offline"}')
