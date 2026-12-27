@@ -575,7 +575,7 @@ export function OrigamiCanvas({
   }, [action, priorState, progress, isCompleted, displayMode, paperColorMode, tutorial.finishMarks, movingIds, landing, initialBounds, guideKind, transition])
 
   return (
-    <div className={['touch-none overscroll-none select-none', className].filter(Boolean).join(' ')} style={{ position: 'relative', overflow: 'hidden', aspectRatio: '4 / 3' }}>
+    <div className={['touch-none overscroll-none select-none', /\baspect-/.test(className ?? '') ? '' : 'aspect-[4/3]', className].filter(Boolean).join(' ')} style={{ position: 'relative', overflow: 'hidden' }}>
       <div ref={container} role="img" aria-label={`${tutorial.title}三维折纸演示`}
         style={{ position: 'absolute', inset: 0 }} />
       {webGLUnavailable && (

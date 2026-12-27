@@ -9,7 +9,7 @@
   }
 
   body {
-    @apply min-h-screen bg-canvas font-sans text-ink;
+    @apply min-h-screen bg-[#FAFAF8] font-sans text-[#161B22];
   }
 
   :is(button, input, summary):focus-visible {
@@ -23,24 +23,34 @@
   }
 
   .bygga-card, .paper-card {
-    @apply rounded-3xl bg-white shadow-[0_12px_32px_rgba(0,0,0,0.04)];
+    background: #FFFFFF;
+    border: 1px solid #E5E9EE;
+    border-radius: 1rem;
+    box-shadow: 0 6px 24px rgba(22, 27, 34, 0.045);
+  }
+
+  /* Blend the renderer’s opaque white clear color into the stage. */
+  .paper-stage { isolation: isolate; }
+  .paper-stage canvas { mix-blend-mode: multiply; }
+  .gallery-logo {
+    @apply h-10 w-auto object-contain mix-blend-multiply contrast-[1.12] saturate-[1.2] sm:h-11 lg:h-12;
   }
 
   .bygga-btn-primary, .toy-btn-mint, .toy-btn-sky {
-    @apply inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-[#181818] px-5 py-2.5
-      text-sm font-semibold text-white transition hover:bg-[#30302E] active:scale-[0.98]
+    @apply inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-[#161B22] px-5 py-2.5
+      text-sm font-semibold text-white transition hover:bg-[#2B3440] active:scale-[0.98]
       disabled:cursor-not-allowed disabled:opacity-40;
   }
 
   .bygga-btn-secondary, .toy-btn-white, .toy-btn-yellow, .toy-btn-pink {
-    @apply inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-[#DCDCD5] bg-white
-      px-4 py-2.5 text-sm font-semibold text-[#181818] transition hover:border-[#181818]/40 hover:bg-[#FAFAF7]
+    @apply inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-[#E5E9EE] bg-white
+      px-4 py-2.5 text-sm font-semibold text-[#161B22] transition hover:border-[#161B22]/40 hover:bg-[#FAFAF8]
       active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40;
   }
 
   .bygga-btn-ghost {
     @apply inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-sm font-medium
-      text-[#5C5C56] transition hover:bg-[#ECECE6] hover:text-[#181818];
+      text-[#586370] transition hover:bg-[#EAF2F8] hover:text-[#161B22];
   }
 
   .toy-btn {
@@ -51,7 +61,7 @@
   .toy-btn svg { flex-shrink: 0; }
 
   .toy-btn-mint, .toy-btn-sky { @apply border-transparent px-5; }
-  .toy-btn-yellow, .toy-btn-pink { @apply border-[#DCDCD5] bg-subtle; }
+  .toy-btn-yellow, .toy-btn-pink { @apply border-[#E5E9EE] bg-subtle; }
 
   .glass-pill { @apply rounded-2xl border border-line bg-white/95 shadow-sm backdrop-blur-md; }
   .display-stage { @apply bg-surface; }

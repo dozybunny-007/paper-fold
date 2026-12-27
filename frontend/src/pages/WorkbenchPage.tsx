@@ -14,10 +14,10 @@ import { useSpeech } from '../hooks/useSpeech'
 import { fetchGuidance, type GuidanceRequest } from '../utils/api'
 import { getTutorialProgress, saveTutorialProgress, type TutorialProgress } from '../utils/storage'
 
-const secondaryButton = 'inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border px-3 py-2 text-sm font-semibold hover:brightness-95 disabled:opacity-40 [&>svg]:shrink-0 border-[#E6E6E0] bg-white text-[#181818]'
-const primaryButton = 'inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border px-3 py-2 text-sm font-semibold hover:brightness-95 disabled:opacity-40 [&>svg]:shrink-0 border-[#181818] bg-[#181818] text-white'
-const outlinedButton = 'inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border px-3 py-2 text-sm font-semibold hover:brightness-95 disabled:opacity-40 [&>svg]:shrink-0 border-[#181818] bg-white text-[#181818]'
-const stepTag = 'inline-flex items-center gap-1.5 rounded-full bg-[#F6F6F2] px-2.5 py-1 text-xs'
+const secondaryButton = 'inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-sm font-semibold hover:brightness-95 disabled:opacity-40 [&>svg]:shrink-0 border-[#E5E9EE] bg-white text-[#161B22]'
+const primaryButton = 'inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-sm font-semibold hover:brightness-95 disabled:opacity-40 [&>svg]:shrink-0 border-[#161B22] bg-[#161B22] text-white'
+const outlinedButton = 'inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-sm font-semibold hover:brightness-95 disabled:opacity-40 [&>svg]:shrink-0 border-[#161B22] bg-white text-[#161B22]'
+const stepTag = 'inline-flex items-center gap-1.5 rounded-full bg-[#FAFAF8] px-2.5 py-1 text-xs'
 
 function newRecord(tutorialId: string): TutorialProgress {
   const now = new Date().toISOString()
@@ -55,13 +55,13 @@ export function WorkbenchPage(props: WorkbenchPageProps) {
   const { tutorial, onHome, onBackToPrepare, paperColorMode } = props
   if (tutorial.actions.length > 0) return <StepWorkbench {...props} />
   return (
-    <main className="min-h-screen bg-[#F6F6F2] px-5 py-8 text-[#181818]">
+    <main className="min-h-screen bg-[#FAFAF8] px-5 py-8 text-[#161B22]">
       <div className="mx-auto max-w-5xl space-y-4">
         <button className={secondaryButton} onClick={onBackToPrepare ?? onHome}><ArrowLeftIcon />返回</button>
         <h1 className="text-2xl font-semibold">{tutorial.title}</h1>
         {tutorial.attribution && <p>{tutorial.attribution}</p>}
         <OrigamiCanvas tutorial={tutorial} stepIndex={0} progress={1} isCompleted
-          paperColorMode={paperColorMode} className="!bg-white" />
+          paperColorMode={paperColorMode} className="paper-stage bg-[#ECF3F9]" />
       </div>
     </main>
   )
@@ -327,9 +327,9 @@ function StepWorkbench({ tutorial, onHome, onBackToPrepare, initialStep, onStepC
 
   return (
     <>
-      <main className="screen-only min-h-screen bg-[#F6F6F2] text-[#181818] [&_:focus-visible]:outline-[#181818]">
+      <main className="screen-only min-h-screen bg-[#FAFAF8] text-[#161B22] [&_:focus-visible]:outline-[#161B22]">
         <div className="mx-auto max-w-[1440px] px-4 pb-28 sm:px-7 lg:pb-8">
-          <header className="sticky top-0 z-20 -mx-4 grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 border-b border-[#E6E6E0] bg-[#F6F6F2]/95 px-3 py-3 backdrop-blur-md sm:-mx-7 sm:gap-4 sm:px-7">
+          <header className="sticky top-0 z-20 -mx-4 grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 border-b border-[#E5E9EE] bg-[#FAFAF8]/95 px-3 py-3 backdrop-blur-md sm:-mx-7 sm:gap-4 sm:px-7">
             <div className="flex flex-wrap items-center gap-x-2 text-xs sm:text-sm">
               <button className="min-h-11 font-semibold" onClick={onBackToPrepare ?? onHome}>← 准备</button>
               <button className="min-h-11 text-[#6E6E68] hover:underline" onClick={onHome}>首页</button>
@@ -355,9 +355,9 @@ function StepWorkbench({ tutorial, onHome, onBackToPrepare, initialStep, onStepC
                 <button className={`${secondaryButton} !justify-start`} aria-expanded={showLegend} aria-controls="paper-legend"
                   onClick={() => setShowLegend(value => !value)}><QuestionCircleIcon />正反纸色说明</button>
                 <div id="paper-legend" hidden={!showLegend}>
-                  <ul aria-label="折纸图例" className="grid gap-2 rounded-xl bg-[#F6F6F2] px-3 py-2 text-sm">
-                    <li className="flex items-center gap-1.5"><span aria-hidden="true" className="h-2.5 w-3 shrink-0 rounded-full border border-[#E6E6E0]" style={{ backgroundColor: tutorial.paper.frontColor }} />正面：{tutorial.paper.frontName}</li>
-                    <li className="flex items-center gap-1.5"><span aria-hidden="true" className="h-2.5 w-3 shrink-0 rounded-full border border-[#E6E6E0]" style={{ backgroundColor: paperColorMode === 'monochrome' ? tutorial.paper.frontColor : tutorial.paper.backColor }} />反面：{paperColorMode === 'monochrome' ? tutorial.paper.frontName : tutorial.paper.backName}</li>
+                  <ul aria-label="折纸图例" className="grid gap-2 rounded-xl bg-[#FAFAF8] px-3 py-2 text-sm">
+                    <li className="flex items-center gap-1.5"><span aria-hidden="true" className="h-2.5 w-3 shrink-0 rounded-full border border-[#E5E9EE]" style={{ backgroundColor: tutorial.paper.frontColor }} />正面：{tutorial.paper.frontName}</li>
+                    <li className="flex items-center gap-1.5"><span aria-hidden="true" className="h-2.5 w-3 shrink-0 rounded-full border border-[#E5E9EE]" style={{ backgroundColor: paperColorMode === 'monochrome' ? tutorial.paper.frontColor : tutorial.paper.backColor }} />反面：{paperColorMode === 'monochrome' ? tutorial.paper.frontName : tutorial.paper.backName}</li>
                     <li>高亮纸面＝要折的纸</li>
                     <li>虚线＝折痕</li>
                     <li>圆点＝折到这里</li>
@@ -373,16 +373,16 @@ function StepWorkbench({ tutorial, onHome, onBackToPrepare, initialStep, onStepC
             <section className="canvas-panel bygga-card relative overflow-hidden" aria-label="折纸动画">
               <div className="relative">
                 <OrigamiCanvas tutorial={tutorial} stepIndex={stepIndex} progress={visibleProgress}
-                  isCompleted={completed} resetCameraSignal={cameraReset} displayMode="step" paperColorMode={paperColorMode} className="!bg-white" />
-                <button type="button" className="absolute bottom-3 right-3 min-h-11 rounded-lg border border-[#E6E6E0] bg-white/95 px-3 text-sm font-semibold hover:bg-[#F6F6F2]"
+                  isCompleted={completed} resetCameraSignal={cameraReset} displayMode="step" paperColorMode={paperColorMode} className="paper-stage bg-[#ECF3F9]" />
+                <button type="button" className="absolute bottom-3 right-3 min-h-11 rounded-lg border border-[#E5E9EE] bg-white/95 px-3 text-sm font-semibold hover:bg-[#FAFAF8]"
                   onClick={() => setCameraReset(value => value + 1)}>摆正</button>
               </div>
               <div aria-live="polite" className="pointer-events-none absolute inset-x-3 top-3 z-10 flex justify-center">
                 {!completed && (speech.isListening || microphoneNotice || voiceError) && (
-                  <div className="bygga-card max-w-md space-y-1 px-4 py-2 text-sm leading-relaxed text-[#181818]">
+                  <div className="bygga-card max-w-md space-y-1 px-4 py-2 text-sm leading-relaxed text-[#161B22]">
                     {(microphoneNotice || voiceError) && <p>{microphoneNotice || voiceError}</p>}
                     {speech.isListening && <>
-                      <p className="flex items-center gap-2 font-bold"><span className="h-2 w-2 rounded-full bg-[#181818] motion-safe:animate-pulse" />我在听你说</p>
+                      <p className="flex items-center gap-2 font-bold"><span className="h-2 w-2 rounded-full bg-[#161B22] motion-safe:animate-pulse" />我在听你说</p>
                       <p>{voiceHelp}</p>
                       {speech.lastTranscript && <p>刚刚听到：“{speech.lastTranscript}”</p>}
                     </>}
@@ -395,7 +395,7 @@ function StepWorkbench({ tutorial, onHome, onBackToPrepare, initialStep, onStepC
                   if (playhead.current === 1) restartAnimation()
                   else setPlaying(value => !value)
                 }}>{playing ? <><PauseIcon />暂停</> : <><PlayIcon />播放</>}</button>
-                <button className={`${secondaryButton} !px-1 sm:!px-3 ${slow ? '!border-[#181818]' : ''}`} aria-pressed={slow}
+                <button className={`${secondaryButton} !px-1 sm:!px-3 ${slow ? '!border-[#161B22]' : ''}`} aria-pressed={slow}
                   onClick={() => setSlow(value => !value)}><TurtleIcon />慢动作</button>
               </div>}
             </section>
@@ -410,8 +410,8 @@ function StepWorkbench({ tutorial, onHome, onBackToPrepare, initialStep, onStepC
               }} /> : (
                 <div className="space-y-5">
                   <div role="progressbar" aria-label="折到第几步了" aria-valuemin={0} aria-valuemax={total} aria-valuenow={stepIndex + 1}
-                    className="h-1 overflow-hidden rounded-full bg-[#F6F6F2]">
-                    <div className="h-full rounded-full bg-[#181818] motion-safe:transition-[width]" style={{ width: `${100 * (stepIndex + 1) / total}%` }} />
+                    className="h-1 overflow-hidden rounded-full bg-[#E5E9EE]">
+                    <div className="h-full rounded-full bg-[#161B22] motion-safe:transition-[width]" style={{ width: `${100 * (stepIndex + 1) / total}%` }} />
                   </div>
                   <div>
                     <div className="flex flex-wrap items-center gap-2 text-sm font-semibold">
@@ -442,7 +442,7 @@ function StepWorkbench({ tutorial, onHome, onBackToPrepare, initialStep, onStepC
                       onClick={() => setWrongFold(value => !value)}><AlertIcon width={17} height={17} />折错了</button>
                   </div>
                   <div id="fold-checks" aria-hidden={!wrongFold} className={`grid motion-safe:transition-[grid-template-rows,opacity] ${wrongFold ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'}`}>
-                    <div className={`flex min-h-0 flex-wrap gap-2 overflow-hidden ${wrongFold ? 'visible rounded-xl bg-[#F6F6F2] p-3' : 'invisible'}`}>
+                    <div className={`flex min-h-0 flex-wrap gap-2 overflow-hidden ${wrongFold ? 'visible rounded-xl bg-[#FAFAF8] p-3' : 'invisible'}`}>
                       <button className={secondaryButton} onClick={() => void help('troubleshoot_crease')}>找不到折痕</button>
                       <button className={secondaryButton} onClick={() => void help('troubleshoot_direction')}>方向折反了</button>
                       <button className={secondaryButton} disabled={stepIndex === 0} onClick={() => jump(stepIndex - 1)}><ArrowLeftIcon width={16} height={16} />回到上一步</button>
@@ -450,7 +450,7 @@ function StepWorkbench({ tutorial, onHome, onBackToPrepare, initialStep, onStepC
                   </div>
                   <div aria-live="polite">
                     {waiting && <p>小帮手正在想办法…</p>}
-                    {guidance && <div className="space-y-2 rounded-2xl bg-[#F6F6F2] p-4">
+                    {guidance && <div className="space-y-2 rounded-2xl bg-[#FAFAF8] p-4">
                       <h3 className="font-bold">{guidance.topic === 'confused' ? '这一步怎么折' : '折错了怎么办'}</h3>
                       <ol className="list-decimal space-y-1 pl-5">{guidance.tips.map(tip => <li key={tip}>{foldingWords(tip).replace(/^\s*\d+[.、)）]\s*/, '')}</li>)}</ol>
                       {guidance.topic === 'confused' && <div className="flex flex-wrap gap-2">
@@ -471,7 +471,7 @@ function StepWorkbench({ tutorial, onHome, onBackToPrepare, initialStep, onStepC
           </div>
 
           {!completed && <nav aria-label="切换折纸步骤"
-            className="mobile-bottom-bar fixed inset-x-0 bottom-0 z-10 border-t border-[#E6E6E0] bg-[#F6F6F2]/95 px-4 backdrop-blur-md pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:hidden">
+            className="mobile-bottom-bar fixed inset-x-0 bottom-0 z-10 border-t border-[#E5E9EE] bg-[#FAFAF8]/95 px-4 backdrop-blur-md pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:hidden">
             {stepNavigation}
           </nav>}
         </div>
