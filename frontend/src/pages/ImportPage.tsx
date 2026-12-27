@@ -138,11 +138,11 @@ export function ImportPage({ onHome, onPlay, onPublishTutorial, customTutorials,
   }
 
   return (
-    <main className="screen-only min-h-screen bg-[#FAFAF8] text-[#161B22] [&_:focus-visible]:outline-[#161B22]">
-      <header className="border-b border-[#E5E9EE]">
+    <main className="screen-only disney-page-bg min-h-screen">
+      <header className="border-b border-[#ece3f7]">
         <div className="mx-auto grid max-w-7xl grid-cols-[1fr_auto_1fr] items-center px-4 py-3 sm:px-8">
-          <button className="bygga-btn-ghost justify-self-start !px-0" onClick={onHome}><ArrowLeftIcon />回首页</button>
-          <img src="./logo.png" alt="纸间 · PaperFold" className="gallery-logo" />
+          <button className="disney-btn-glass justify-self-start px-2 text-sm" onClick={onHome}><ArrowLeftIcon />回首页</button>
+          <img src="./logo.png" alt="纸间 · PaperFold" className="gallery-logo disney-logo-halo" />
         </div>
       </header>
       <div className={`mx-auto space-y-6 px-5 py-6 sm:py-8 ${review ? 'max-w-7xl' : 'max-w-3xl'}`}>
@@ -154,7 +154,7 @@ export function ImportPage({ onHome, onPlay, onPublishTutorial, customTutorials,
           warnings={review.response || !preview ? review.response?.warnings : ['示例步骤与上传的图片无关。']}
           onCancel={() => setReview(null)} onPublish={onPublishTutorial} /> :
         <section className="bygga-card space-y-4 p-5 sm:p-7">
-          <p className="flex items-start gap-2 rounded-2xl bg-[#FAFAF8] p-4 text-sm leading-relaxed text-[#161B22]">
+          <p className="flex items-start gap-2 rounded-2xl bg-[#FFFBF7] p-4 text-sm leading-relaxed text-[#3E3354]">
             <AlertIcon className="shrink-0" />图片上传后会先检查格式。视觉模型可用时，可生成草案供大人核对。
           </p>
           <input ref={input} type="file" accept={`${formats},.fold,.json`} className="hidden" onChange={event => {
@@ -165,8 +165,8 @@ export function ImportPage({ onHome, onPlay, onPublishTutorial, customTutorials,
             onDragOver={event => { event.preventDefault(); setDragging(true) }}
             onDragLeave={() => setDragging(false)}
             onDrop={event => { event.preventDefault(); setDragging(false); void select(event.dataTransfer.files[0]) }}
-            className={`flex min-h-48 w-full flex-col items-center justify-center rounded-xl border border-dashed border-[#A2BACD] p-6 text-sm transition hover:bg-[#DCEBF4] disabled:opacity-40 ${dragging ? 'bg-[#DCEBF4]' : 'bg-[#EAF2F8]/60'}`}>
-            <span className="mx-auto mb-4 grid h-12 w-12 place-items-center rounded-full bg-white text-[#161B22]"><UploadIcon /></span>
+            className={`flex min-h-48 w-full flex-col items-center justify-center rounded-3xl border-2 border-dashed border-violet-300 bg-gradient-to-br from-blue-50/60 to-violet-100/60 p-6 text-sm transition hover:bg-[#DCEBF4] disabled:opacity-40 ${dragging ? 'bg-[#DCEBF4]' : 'bg-[#ede8ff]/60'}`}>
+            <span className="mx-auto mb-4 grid h-12 w-12 place-items-center rounded-full bg-white text-[#3E3354]"><UploadIcon /></span>
             <span className="block font-bold">拖入 .fold 文件或图片，也可以点击选择</span>
             <span className="mt-1 block text-sm">支持 .fold 和 .json 模型，以及不超过 10 MB 的 PNG、JPEG 或 WebP 图片</span>
           </button>
@@ -174,20 +174,20 @@ export function ImportPage({ onHome, onPlay, onPublishTutorial, customTutorials,
             {preview && <img src={preview} alt="你选的折纸图" className="mx-auto max-h-80 max-w-full rounded-xl object-contain" />}
             <figcaption className="break-all text-sm">{file.name} · {sizeLabel(file.size)}</figcaption>
           </figure>}
-          {!isFold && <button className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-sm font-semibold hover:brightness-95 disabled:opacity-40 [&>svg]:shrink-0 border-[#161B22] bg-[#161B22] text-white" disabled={!file || pending} onClick={() => void submit()}>
+          {!isFold && <button className="disney-btn-magic" disabled={!file || pending} onClick={() => void submit()}>
             <UploadIcon />{pending ? '正在处理…' : client || status?.configured ? '开始 AI 识图并生成步骤' : '检查这张图'}
           </button>}
           <div aria-live="polite">
             {isFold && pending && <p>正在读取 FOLD 文件…</p>}
-            {model?.foldFrames && <div className="space-y-2 rounded-xl bg-[#FAFAF8] p-4">
+            {model?.foldFrames && <div className="space-y-2 rounded-xl bg-[#FFFBF7] p-4">
               <h2 className="font-bold">{model.title}</h2>
               <p>{model.foldFrames.length} 帧 · {model.foldFrames.at(-1)?.faces.length} 个面（末帧）</p>
               {model.attribution && <p>{model.attribution}</p>}
-              <button className="min-h-11 rounded-xl bg-[#161B22] px-4 py-2 font-semibold text-white"
+              <button className="disney-btn-primary"
                 onClick={() => onPlay(model)}>立即 3D 播放 →</button>
             </div>}
-            {error && <p className="text-[#161B22]">{error}</p>}
-            {result && <div className="space-y-2 rounded-xl bg-[#FAFAF8] p-4">
+            {error && <p className="text-[#3E3354]">{error}</p>}
+            {result && <div className="space-y-2 rounded-xl bg-[#FFFBF7] p-4">
               <h2 className="flex items-center gap-2 font-bold">{result.accepted ? <CheckIcon /> : <AlertIcon />}{result.accepted ? '这张图没问题！' : '这张图有点小问题'}</h2>
               <p>{friendlyMessages[result.message] ?? result.message}</p>
               <p>{result.contentType} · {sizeLabel(result.sizeBytes)}
@@ -197,20 +197,20 @@ export function ImportPage({ onHome, onPlay, onPublishTutorial, customTutorials,
                 {result.nextSteps.map(step => <li key={step}>{friendlyMessages[step] ?? step}</li>)}
               </ul>}
               {result.mode === 'vlm_draft' && result.draftTutorial &&
-                <button type="button" className="min-h-11 rounded-xl bg-[#161B22] px-4 py-2 font-semibold text-white"
+                <button type="button" className="disney-btn-primary"
                   onClick={() => openReview(result.draftTutorial!, result)}>打开成人校验台 →</button>}
             </div>}
           </div>
           <button type="button" disabled={pending} onClick={() => openReview(demoDraft)}
-            className="min-h-11 w-full rounded-xl border border-[#E5E9EE] text-sm font-semibold hover:bg-[#FAFAF8] disabled:opacity-40">
+            className="min-h-11 w-full rounded-xl border border-[#ece3f7] text-sm font-semibold hover:bg-[#FFFBF7] disabled:opacity-40">
             手动创建 / 体验成人校验台
           </button>
         </section>}
         {!review && customTutorials.length > 0 && <section className="bygga-card space-y-3 p-5 sm:p-7">
           <h2 className="text-xl font-bold">已发布的作品</h2>
-          {customTutorials.map(item => <div key={item.id} className="flex flex-wrap items-center gap-3 border-t border-[#E5E9EE] pt-3">
+          {customTutorials.map(item => <div key={item.id} className="flex flex-wrap items-center gap-3 border-t border-[#ece3f7] pt-3">
             <p className="min-w-32 flex-1 break-all">{item.title} · {item.actions.length} 步</p>
-            <button className="min-h-11 rounded-xl bg-[#161B22] px-4 text-sm font-semibold text-white"
+            <button className="disney-btn-primary"
               onClick={() => onPlay(item)}>去折这个</button>
             <button className="min-h-11 px-2 text-sm text-red-800" onClick={() => {
               if (window.confirm(`确定删除《${item.title}》吗？删除后无法恢复。`)) onDeleteCustomTutorial(item.id)
@@ -240,7 +240,7 @@ function Connection({ saved, onChange, backend }: {
   const [testing, setTesting] = useState(false)
   useEffect(() => { void hasDesktopProxy().then(setDesktop) }, [])
   const preset = VLM_PRESETS.find(p => p.id === form.providerId)
-  const primary = 'rounded-xl bg-[#161B22] px-4 py-3 font-semibold text-white'
+  const primary = 'disney-btn-magic'
   function edit(next: VlmClientConfig) {
     setMessage('')
     setForm(next)
@@ -262,7 +262,7 @@ function Connection({ saved, onChange, backend }: {
     <div className="flex flex-wrap items-center justify-between gap-4">
       <div className="min-w-48 flex-1 break-all">
         <h2 className="mb-1 text-lg font-bold">视觉大模型连接</h2>
-        <p role="status" className="text-[#586370]">
+        <p role="status" className="text-[#685c80]">
           {(saved || backend?.configured) && <span aria-hidden="true" className="mr-2 inline-block size-2 rounded-full bg-[#2F9E77] motion-safe:animate-pulse" />}
           {saved ? '已连接 · '+saved.model+'（本机密钥）'
           : backend?.configured ? '已连接 · '+backend.model+'（本地后端）'
@@ -273,21 +273,21 @@ function Connection({ saved, onChange, backend }: {
         {open ? '收起配置' : saved ? '修改配置' : backend?.configured ? '自定义密钥' : '连接视觉大模型'}
       </button>
     </div>
-    {open && <fieldset disabled={testing} className="min-w-0 space-y-4 border-t pt-4 [&_button]:rounded-xl [&_button]:border [&_button]:px-3 [&_button]:py-2">
+    {open && <fieldset disabled={testing} className="min-w-0 space-y-4 border-t pt-4 [&_button]:rounded-full [&_button]:border [&_button]:px-3 [&_button]:py-2">
       <div className="flex flex-wrap gap-2">{VLM_PRESETS.map(p =>
-        <button key={p.id} title={p.name} aria-pressed={preset === p} className="!rounded-full border-[#E5E9EE] transition hover:bg-[#EAF2F8] aria-pressed:border-[#161B22] aria-pressed:bg-[#EAF2F8] aria-pressed:font-semibold"
+        <button key={p.id} title={p.name} aria-pressed={preset === p} className="bg-violet-50 text-violet-900 !rounded-full border-[#ece3f7] transition hover:bg-[#ede8ff] aria-pressed:border-[#3E3354] aria-pressed:bg-[#ede8ff] aria-pressed:font-semibold"
           onClick={() => { setVisible(false); edit(presetConfig(p)) }}>{p.name.split(/[（ ]/)[0]}</button>)}</div>
       {preset?.docsUrl && <a className="underline" href={preset.docsUrl} target="_blank" rel="noreferrer">前往服务商获取 API Key ↗</a>}
       {desktop === false && preset?.corsReady === false && <p>智谱网页直连可能受跨域限制，建议使用桌面端或本地后端。</p>}
       {(['baseUrl','model','apiKey'] as const).map((field,i) => <div key={field} className="flex items-end gap-2">
         <label className="min-w-0 flex-1">{['接口地址 (Base URL)','模型名称 (Model)','API Key'][i]}
-          <input className="mt-1 block w-full rounded-xl border border-[#D8DFE6] bg-[#FAFAF8] px-3.5 py-2.5 text-sm transition focus:border-[#161B22] focus:bg-white focus:!outline-none" autoComplete="off" spellCheck={false}
+          <input className="mt-1 block w-full rounded-xl border border-[#dfd4f4] bg-[#FFFBF7] px-3.5 py-2.5 text-sm transition focus:border-[#3E3354] focus:bg-white focus:!outline-none" autoComplete="off" spellCheck={false}
             type={field === 'apiKey' && !visible ? 'password' : 'text'} value={form[field]}
             onChange={e => edit({...form, ...(field === 'baseUrl' ? {apiKey:'',providerId:'custom'} : {}), [field]:e.target.value})} />
         </label>
         {field === 'apiKey' && <button onClick={() => setVisible(!visible)}>{visible ? '隐藏' : '显示'}</button>}
       </div>)}
-      <p className="text-[#586370]">密钥仅保存在你当前设备的本地存储中，不会上传到 PaperFold 服务器。识图时图片和密钥会发送至所填接口，请确认地址可信。</p>
+      <p className="text-[#685c80]">密钥仅保存在你当前设备的本地存储中，不会上传到 PaperFold 服务器。识图时图片和密钥会发送至所填接口，请确认地址可信。</p>
       <div className="flex flex-wrap gap-2">
         <button onClick={async () => {
           setTesting(true)

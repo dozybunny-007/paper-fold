@@ -9,7 +9,8 @@
   }
 
   body {
-    @apply min-h-screen bg-[#FAFAF8] font-sans text-[#161B22];
+    @apply min-h-screen bg-[#FFFBF7] text-[#3E3354];
+    font-family: "LXGW WenKai Screen", "Fredoka", "PingFang SC", "Hiragino Sans GB", system-ui, sans-serif;
   }
 
   :is(button, input, summary):focus-visible {
@@ -18,22 +19,81 @@
 }
 
 @layer components {
-  .home-editorial {
-    font-family: "Noto Serif SC", Songti SC, SimSun, serif;
+  .home-editorial, .disney-title {
+    font-family: "LXGW WenKai Screen", "Fredoka", serif;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    text-shadow: 0 0 .5px currentColor;
   }
 
-  .bygga-card, .paper-card {
-    background: #FFFFFF;
-    border: 1px solid #E5E9EE;
-    border-radius: 1rem;
-    box-shadow: 0 6px 24px rgba(22, 27, 34, 0.045);
+  .disney-page-bg {
+    background: radial-gradient(ellipse at top left,#e6efffaa,transparent 48%),
+      radial-gradient(ellipse at top right,#fce4ff99,transparent 50%), #FFFBF7;
+    background-size: 100% 100vh;
+    background-repeat: no-repeat;
   }
+  .disney-sky-hero {
+    position: relative;
+    isolation: isolate;
+    background: radial-gradient(ellipse at 0 50%,rgba(255,224,236,.92),transparent 52%),
+      radial-gradient(ellipse at 60% 0,rgba(196,224,255,.95),transparent 56%),
+      radial-gradient(ellipse at right,rgba(232,214,255,.78),transparent 54%),
+      radial-gradient(ellipse at 30% 100%,rgba(255,240,206,.85),transparent 42%),
+      linear-gradient(180deg,#E8EEFF,#F9EDFF 52%,#FFF9F2);
+  }
+  .bygga-card, .paper-card {
+    background: rgba(255,255,255,.88);
+    backdrop-filter: blur(14px);
+    border: 1.5px solid rgba(242,232,248,.92);
+    border-radius: 1.75rem;
+    box-shadow: 0 14px 36px rgba(124,104,172,.12), inset 0 2px 4px white;
+  }
+  .disney-crystal-stage {
+    background: radial-gradient(ellipse at center,white,transparent 70%),
+      radial-gradient(at bottom left,#fff1c9,transparent 54%),
+      radial-gradient(at top right,#f9dcff,transparent 55%),#dcefff;
+    box-shadow: inset 0 0 0 2px #ffe8b28c;
+  }
+  .disney-logo-halo {
+    @apply rounded-full bg-white px-4 py-1;
+    box-shadow: 0 0 0 2px rgba(255,232,178,.6),0 6px 18px #8972be26;
+  }
+  .disney-btn-primary, .disney-btn-magic, .disney-btn-glass {
+    @apply inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full px-4 py-2 font-bold text-white transition disabled:cursor-not-allowed disabled:opacity-40;
+    box-shadow: 0 7px 16px #ac69b440,inset 0 2px 3px #ffffff80;
+    text-shadow: 0 1px 3px #74295366;
+  }
+  .disney-btn-primary, .quick-pick[aria-pressed=true] {
+    background: linear-gradient(135deg,#FF998C,#F278A3 55%,#A67CF5);
+    color: white;
+  }
+  .disney-btn-magic {
+    background: linear-gradient(135deg,#6EA8FF,#9E7CF8 55%,#EC87BA);
+  }
+  .disney-btn-glass {
+    background: rgba(255,255,255,.84);
+    color: #544672;
+    backdrop-filter: blur(12px);
+    box-shadow: 0 4px 14px #7159aa1c,inset 0 0 0 1px #eadff8;
+    text-shadow: none;
+  }
+  :is(.disney-btn-primary,.disney-btn-magic,.disney-btn-glass):hover:not(:disabled) {
+    @apply brightness-105 motion-safe:-translate-y-0.5;
+  }
+  .star-badge {
+    @apply rounded-full bg-gradient-to-br from-amber-50 to-[#ffe5a8] px-3 py-1 font-bold text-[#895121] shadow-sm;
+  }
+  .watercolor { background: radial-gradient(ellipse at 35% 25%,#ffffffbb,transparent 75%),#d9edff; }
+  button:nth-child(5n+2) .watercolor { background-color: #e8dcff; }
+  button:nth-child(5n+3) .watercolor { background-color: #ffdfeb; }
+  button:nth-child(5n+4) .watercolor { background-color: #d5f5e9; }
+  button:nth-child(5n+5) .watercolor { background-color: #ffefc6; }
 
   /* Blend the renderer’s opaque white clear color into the stage. */
   .paper-stage { isolation: isolate; }
   .paper-stage canvas { mix-blend-mode: multiply; }
   .gallery-logo {
-    @apply h-10 w-auto object-contain mix-blend-multiply contrast-[1.12] saturate-[1.2] sm:h-11 lg:h-12;
+    @apply h-10 w-auto object-contain brightness-[0.98] contrast-[1.24] saturate-[1.48] sm:h-11 lg:h-12;
   }
 
   .bygga-btn-primary, .toy-btn-mint, .toy-btn-sky {
@@ -86,6 +146,6 @@
 
 @media print {
   .screen-only { display: none !important; }
-  body { background: white; }
+  body { color: black; background: white; }
   .printable-manual { display: block !important; }
 }

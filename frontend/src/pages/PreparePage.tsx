@@ -25,7 +25,7 @@ const paperModes = [
 ] as const
 
 const cardClass = 'bygga-card'
-const iconButtonClass = 'grid h-9 w-9 place-items-center rounded-lg border border-[#E5E9EE] hover:bg-[#EAF2F8] disabled:opacity-40'
+const iconButtonClass = 'disney-btn-glass w-10 px-0 hover:bg-[#ede8ff] disabled:opacity-40'
 
 export function PreparePage({
   tutorial, paperColorMode, onPaperColorModeChange, onStartFold, onHome,
@@ -47,9 +47,9 @@ export function PreparePage({
   ]
   return (
     <>
-      <main className="screen-only mx-auto max-w-7xl px-4 pb-10 text-[#161B22] sm:px-8">
-        <header className="grid grid-cols-[1fr_auto_1fr] items-center gap-1 border-b border-[#E5E9EE] py-4 sm:gap-4">
-          <button type="button" onClick={onHome} className="justify-self-start whitespace-nowrap rounded-lg px-1 py-2 text-xs hover:bg-[#EAF2F8] sm:px-3 sm:text-sm">
+      <main className="screen-only disney-page-bg min-h-screen mx-auto max-w-7xl px-4 pb-10 text-[#3E3354] sm:px-8">
+        <header className="grid grid-cols-[1fr_auto_1fr] items-center gap-1 border-b border-[#ece3f7] py-4 sm:gap-4">
+          <button type="button" onClick={onHome} className="disney-btn-glass justify-self-start whitespace-nowrap px-2 text-xs sm:px-3 sm:text-sm">
             ← 首页
           </button>
           <PhaseBar active="prepare" />
@@ -66,42 +66,42 @@ export function PreparePage({
             </button>
           </div>
         </header>
-        {speechError && <p role="status" className="mt-3 text-sm text-[#586370]">{speechError}</p>}
+        {speechError && <p role="status" className="mt-3 text-sm text-[#685c80]">{speechError}</p>}
         <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1.25fr)_minmax(340px,1fr)]">
           <div className={`${cardClass} flex min-w-0 flex-col justify-between overflow-hidden`}>
-            <div className="paper-stage bg-[#E5F0F8]">
+            <div className="paper-stage disney-crystal-stage">
               <OrigamiCanvas tutorial={tutorial} stepIndex={tutorial.actions.length - 1}
                 progress={1} isCompleted={true} displayMode="preview" paperColorMode={paperColorMode} />
             </div>
-            <div className="flex flex-wrap justify-between gap-x-3 gap-y-1 px-4 py-4 text-xs text-[#586370] sm:px-6">
+            <div className="flex flex-wrap justify-between gap-x-3 gap-y-1 px-4 py-4 text-xs text-[#685c80] sm:px-6">
               <span>拖动 360° 看成品</span>
               <span>15 × 15 cm 正方形纸</span>
             </div>
           </div>
           <section className={`${cardClass} flex flex-col gap-6 p-5 sm:p-7`}>
             <div>
-              <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">{tutorial.title}</h1>
-              <p className="mt-2 text-sm text-[#586370]">{tutorial.subtitle}</p>
+              <h1 className="disney-title text-3xl sm:text-4xl">{tutorial.title}</h1>
+              <p className="mt-2 text-sm text-[#685c80]">{tutorial.subtitle}</p>
             </div>
-            <dl className="grid grid-cols-3 divide-x divide-[#E5E9EE] border-y border-[#E5E9EE] py-4 text-center">
+            <dl className="grid grid-cols-3 divide-x divide-[#ece3f7] border-y border-[#ece3f7] py-4 text-center">
               {stats.map(([label, value]) => (
                 <div key={label} className="px-1">
-                  <dt className="text-xs text-[#586370]">{label}</dt>
+                  <dt className="text-xs text-[#685c80]">{label}</dt>
                   <dd className="mt-1 text-sm font-semibold">{value}</dd>
                 </div>
               ))}
             </dl>
             <div>
-              <div role="group" aria-label="纸张颜色模式" className="grid grid-cols-2 rounded-full bg-[#EAF2F8] p-1">
+              <div role="group" aria-label="纸张颜色模式" className="grid grid-cols-2 rounded-full bg-[#ede8ff] p-1">
                 {paperModes.map(([mode, label]) => (
                   <button key={mode} type="button" aria-pressed={paperColorMode === mode}
                     onClick={() => onPaperColorModeChange(mode)}
-                    className={`rounded-full px-3 py-2 text-sm ${paperColorMode === mode ? 'bg-white font-semibold' : 'text-[#586370]'}`}>
+                    className={`rounded-full px-3 py-2 text-sm ${paperColorMode === mode ? 'bg-white font-bold text-violet-700 shadow-sm' : 'text-[#685c80]'}`}>
                     {label}
                   </button>
                 ))}
               </div>
-              <ul aria-label="纸张颜色" className="mt-3 flex flex-wrap gap-4 text-xs text-[#586370]">
+              <ul aria-label="纸张颜色" className="mt-3 flex flex-wrap gap-4 text-xs text-[#685c80]">
                 {colors.map(([name, color], index) => (
                   <li key={index} className="flex items-center gap-1.5">
                     <span aria-hidden="true" className="h-3 w-3 rounded-full border border-black/10" style={{ backgroundColor: color }} />
@@ -113,7 +113,7 @@ export function PreparePage({
             <ul className="space-y-3 text-sm">
               {checklist.map(item => (
                 <li key={item} className="flex items-start gap-2.5">
-                  <span className="mt-0.5 grid h-4 w-4 shrink-0 place-items-center rounded-full border border-[#161B22]">
+                  <span className="mt-0.5 grid h-4 w-4 shrink-0 place-items-center rounded-full border border-[#3E3354]">
                     <CheckIcon width={10} height={10} />
                   </span>
                   {item}
@@ -121,7 +121,7 @@ export function PreparePage({
               ))}
             </ul>
             <button type="button" onClick={onStartFold}
-              className="mt-auto w-full rounded-xl bg-[#161B22] px-5 py-3.5 text-sm font-semibold text-white hover:bg-[#2B3440]">
+              className="disney-btn-primary mt-auto w-full py-4 text-xl">
               开始折纸 →
             </button>
           </section>

@@ -72,7 +72,7 @@ export function TutorialThumb({ tutorial, className, cardstock }: { tutorial: Tu
     return (
       <svg className={className} viewBox={viewBox} role="img" aria-label={`${tutorial.title}立体折纸成品示意图`}>
         {cardstock ? (
-          <g stroke="#222933" strokeWidth={0.007} strokeLinejoin="round">
+          <g stroke="#5A4B75" strokeWidth={0.007} strokeLinejoin="round">
             {faces.map(face => {
               const vertices = face.vertices3D.map(point => new Vector3(...point))
               const normal = new Vector3()

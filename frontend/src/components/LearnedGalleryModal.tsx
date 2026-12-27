@@ -34,16 +34,16 @@ export function LearnedGalleryModal({
       aria-describedby="learned-gallery-description"
       onCancel={event => { event.preventDefault(); onClose() }}
       onClick={event => { if (event.target === event.currentTarget) onClose() }}
-      className="rounded-3xl shadow-[0_16px_40px_rgba(0,0,0,0.045)] fixed inset-0 m-auto max-h-[85dvh] w-[calc(100%-2rem)] max-w-4xl overflow-y-auto bg-[#F6F6F2] text-[#181818] backdrop:bg-black/40">
+      className="rounded-3xl shadow-[0_16px_40px_rgba(0,0,0,0.045)] fixed inset-0 m-auto max-h-[85dvh] w-[calc(100%-2rem)] max-w-4xl overflow-y-auto bg-[#fff9ef] text-[#3E3354] backdrop:bg-violet-950/30 backdrop:backdrop-blur-sm">
       {open && <div className="p-5 sm:p-8">
         <header className="mb-6 flex items-start justify-between gap-3">
           <div>
-            <h2 id="learned-gallery-title" className="text-2xl font-bold sm:text-3xl">我的折纸作品架</h2>
-            <p id="learned-gallery-description" className="mt-2 text-[#6E6E68]">
+            <h2 id="learned-gallery-title" className="disney-title text-2xl sm:text-3xl"><span className="star-badge mr-2">★</span>我的折纸作品架</h2>
+            <p id="learned-gallery-description" className="mt-2 text-[#685c80]">
               {learned.length ? `太棒啦！你已经学会了 ${learned.length} 件折纸作品！` : '折好第一件作品，它就会住进这里啦！'}
             </p>
           </div>
-          <button type="button" className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border px-3 py-2 text-sm font-semibold hover:brightness-95 disabled:opacity-40 [&>svg]:shrink-0 border-[#E6E6E0] bg-white text-[#181818] shrink-0" onClick={onClose}
+          <button type="button" className="disney-btn-glass shrink-0" onClick={onClose}
             aria-label="关闭作品架"><span aria-hidden="true" className="text-2xl">×</span></button>
         </header>
         {learned.length > 0 && (
@@ -53,15 +53,15 @@ export function LearnedGalleryModal({
               const hasDate = completedAt && Number.isFinite(Date.parse(completedAt))
               return (
                 <article key={tutorial.id} className="bygga-card flex flex-col overflow-hidden">
-                  <div className="bg-white h-44 p-6">
+                  <div className="disney-crystal-stage h-44 p-6">
                     <TutorialThumb tutorial={tutorial} className="h-full w-full drop-shadow-md" />
                   </div>
                   <div className="flex flex-1 flex-col items-start gap-2 p-4">
-                    <h3 className="text-xl font-bold">{tutorial.title}</h3>
-                    <p className="mb-2 text-sm text-[#6E6E68]">
+                    <h3 className="disney-title text-xl">{tutorial.title}</h3>
+                    <p className="mb-2 text-sm text-[#685c80]">
                       {hasDate ? <time dateTime={completedAt}>{dateFormat.format(new Date(completedAt))} 学会啦</time> : '已经学会啦！'}
                     </p>
-                    <button type="button" className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border px-3 py-2 text-sm font-semibold hover:brightness-95 disabled:opacity-40 [&>svg]:shrink-0 border-[#E6E6E0] bg-white text-[#181818] mt-auto"
+                    <button type="button" className="disney-btn-magic mt-auto"
                       onClick={() => { onClose(); onOpenTutorial(tutorial) }}><ReplayIcon />再折一次</button>
                   </div>
                 </article>
@@ -72,10 +72,10 @@ export function LearnedGalleryModal({
         {!learned.length && (
           <div className="bygga-card p-6 text-center">
             <p className="mb-4">挑一件喜欢的作品，跟着一步一步折吧！</p>
-            <button type="button" className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border px-3 py-2 text-sm font-semibold hover:brightness-95 disabled:opacity-40 [&>svg]:shrink-0 border-[#181818] bg-[#181818] text-white" onClick={onClose}>去挑作品</button>
+            <button type="button" className="disney-btn-primary" onClick={onClose}>去挑作品</button>
           </div>
         )}
-        {remaining > 0 && <p className="bygga-card mt-5 px-4 py-3 text-center text-sm font-semibold text-[#181818]">还有 {remaining} 件作品等你来折！</p>}
+        {remaining > 0 && <p className="bygga-card mt-5 px-4 py-3 text-center text-sm font-semibold text-[#3E3354]">还有 {remaining} 件作品等你来折！</p>}
       </div>}
     </dialog>
   )
