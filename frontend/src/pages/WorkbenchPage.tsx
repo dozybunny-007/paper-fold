@@ -1,3 +1,5 @@
+import { AiTeacherConfigCard } from '../components/AiTeacherConfigCard'
+import { diagnoseFoldPhoto, loadVlmConfig, validateFoldPhoto, type FoldCheckContext, type FoldDiagnosisResult } from '../utils/vlmClient'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { CompletionCard } from '../components/CompletionCard'
 import { OrigamiCanvas } from '../components/OrigamiCanvas'
@@ -93,6 +95,7 @@ function StepWorkbench({ tutorial, onHome, onBackToPrepare, initialStep, onStepC
   const [waiting, setWaiting] = useState(false)
   const guidanceRequest = useRef(0)
   const stepIndex = Math.min(record.currentStep, total - 1)
+  const stage = useRef<HTMLDivElement>(null)
   const action = tutorial.actions[stepIndex]
 
   useEffect(() => {
@@ -372,7 +375,7 @@ function StepWorkbench({ tutorial, onHome, onBackToPrepare, initialStep, onStepC
           {tutorial.attribution && <p className="mt-1 text-sm">{tutorial.attribution}</p>}
           <div className="mt-4 grid items-start gap-5 lg:grid-cols-[minmax(0,1.55fr)_minmax(360px,1fr)]">
             <section className="canvas-panel bygga-card relative overflow-hidden" aria-label="折纸动画">
-              <div className="relative">
+              <div className="relative" ref={stage}>
                 <OrigamiCanvas tutorial={tutorial} stepIndex={stepIndex} progress={visibleProgress}
                   isCompleted={completed} resetCameraSignal={cameraReset} displayMode="step" paperColorMode={paperColorMode} className="paper-stage bg-[radial-gradient(ellipse,#f9fbff,#e6effa_75%,#eee7fb)]" />
                 <button type="button" className="absolute bottom-3 right-3 disney-btn-glass px-3 text-sm font-semibold hover:bg-[#FFFBF7]"
@@ -410,10 +413,9 @@ function StepWorkbench({ tutorial, onHome, onBackToPrepare, initialStep, onStepC
                 restartAnimation()
               }} /> : (
                 <div className="space-y-5">
-                  <div role="progressbar" aria-label="折到第几步了" aria-valuemin={0} aria-valuemax={total} aria-valuenow={stepIndex + 1}
-                    className="h-2 overflow-hidden rounded-full bg-[#ece3f7]">
-                    <div className="h-full rounded-full bg-gradient-to-r from-blue-400 to-violet-400 motion-safe:transition-[width]" style={{ width: `${100 * (stepIndex + 1) / total}%` }} />
-                  </div>
+                  <input type="range" aria-label="跳到第几步" min={1} max={total} value={stepIndex + 1}
+                    className="h-8 w-full cursor-pointer rounded-full accent-violet-500"
+                    onChange={event => jump(event.currentTarget.valueAsNumber - 1)} />
                   <div>
                     <div className="flex flex-wrap items-center gap-2 text-sm font-semibold">
                       <span>第 {stepIndex + 1} / {total} 步</span>
@@ -444,6 +446,12 @@ function StepWorkbench({ tutorial, onHome, onBackToPrepare, initialStep, onStepC
                   </div>
                   <div id="fold-checks" aria-hidden={!wrongFold} className={`grid motion-safe:transition-[grid-template-rows,opacity] ${wrongFold ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'}`}>
                     <div className={`flex min-h-0 flex-wrap gap-2 overflow-hidden ${wrongFold ? 'visible rounded-xl bg-[#FFFBF7] p-3' : 'invisible'}`}>
+                      {wrongFold && <PhotoTeacher key={stepIndex} context={{
+                        tutorialTitle: tutorial.title, stepNumber: stepIndex + 1, totalSteps: total,
+                        shortInstruction: action.shortInstruction, instruction: action.instruction,
+                        frontName: tutorial.paper.frontName, backName: tutorial.paper.backName,
+                      }} snapshot={() => snapshot(stage.current)} previous={() => jump(stepIndex - 1)}
+                        speak={speech.ttsSupported ? text => speech.speak(text, 0.9) : undefined} />}
                       <button className={secondaryButton} onClick={() => void help('troubleshoot_crease')}>找不到折痕</button>
                       <button className={secondaryButton} onClick={() => void help('troubleshoot_direction')}>方向折反了</button>
                       <button className={secondaryButton} disabled={stepIndex === 0} onClick={() => jump(stepIndex - 1)}><ArrowLeftIcon width={16} height={16} />回到上一步</button>
@@ -480,4 +488,103 @@ function StepWorkbench({ tutorial, onHome, onBackToPrepare, initialStep, onStepC
       <PrintableManual tutorial={tutorial} />
     </>
   )
+}
+
+function snapshot(stage: HTMLDivElement | null) {
+  try {
+    const source = stage?.querySelector('canvas')
+    if (!source?.width || !source.height) return null
+    // Composite transparent WebGL pixels on white before JPEG encoding.
+    const canvas = document.createElement('canvas')
+    canvas.width = source.width
+    canvas.height = source.height
+    const ctx = canvas.getContext('2d')
+    if (!ctx) return null
+    ctx.fillStyle = '#fff'
+    ctx.fillRect(0, 0, canvas.width, canvas.height)
+    ctx.drawImage(source, 0, 0)
+    const url = canvas.toDataURL('image/jpeg', 0.85)
+    return url.startsWith('data:image/') ? url : null
+  } catch {
+    return null
+  }
+}
+
+function PhotoTeacher({ context, snapshot, speak, previous }: {
+  context: FoldCheckContext
+  snapshot: () => string | null
+  speak?: (text: string) => void
+  previous: () => void
+}) {
+  const [photo, setPhoto] = useState<File>()
+  const [preview, setPreview] = useState('')
+  const [config, setConfig] = useState(loadVlmConfig)
+  const [result, setResult] = useState<FoldDiagnosisResult>()
+  const [pending, setPending] = useState(false)
+  const [error, setError] = useState('')
+  useEffect(() => {
+    if (!photo) return
+    const url = URL.createObjectURL(photo)
+    setPreview(url)
+    return () => URL.revokeObjectURL(url)
+  }, [photo])
+
+  function select(file?: File) {
+    if (!file || pending) return
+    setResult(undefined)
+    setError('')
+    try {
+      validateFoldPhoto(file)
+      setPhoto(file)
+    } catch (e) {
+      setPhoto(undefined)
+      setError(e instanceof Error ? e.message : '请换一张照片。')
+    }
+  }
+
+  async function check() {
+    if (!photo || !config || pending) return
+    setPending(true)
+    setError('')
+    setResult(undefined)
+    try {
+      setResult(await diagnoseFoldPhoto(photo, snapshot(), context, config))
+    } catch (e) {
+      setError(e instanceof Error ? e.message : '暂时联系不上老师，请再试一次。')
+    } finally {
+      setPending(false)
+    }
+  }
+
+  return <section className="w-full min-w-0 space-y-3 rounded-3xl bg-gradient-to-br from-blue-100 via-violet-100 to-pink-100 p-4"
+    onDragOver={e => e.preventDefault()} onDrop={e => { e.preventDefault(); select(e.dataTransfer.files[0]) }}>
+    <h3 className="disney-title text-lg font-bold">📷 拍一拍手里的纸，让 AI 老师帮我看看</h3>
+    <p className="text-sm">只拍纸张，避开人脸和个人信息。点「让 AI 老师帮我看看」后，照片和当前示范会发给所选服务商。</p>
+    <label className="disney-btn-glass w-full cursor-pointer focus-within:ring">
+      拍照 / 选照片
+      <input type="file" className="sr-only" accept="image/png,image/jpeg,image/webp" capture="environment"
+        disabled={pending} onChange={e => { select(e.target.files?.[0]); e.target.value = '' }} />
+    </label>
+    <label className="block cursor-pointer text-center text-sm underline focus-within:ring [@media(pointer:fine)]:hidden">
+      从相册选择
+      <input className="sr-only" type="file" accept="image/png,image/jpeg,image/webp" disabled={pending}
+        onChange={e => { select(e.target.files?.[0]); e.target.value = '' }} />
+    </label>
+    {photo && preview && <img src={preview} className="mx-auto max-h-40 rounded-xl" alt="我的折纸照片" />}
+    {!pending && <AiTeacherConfigCard compact onChange={setConfig} />}
+    {photo && <button className="disney-btn-magic w-full" disabled={pending || !config} onClick={check}>
+      {pending ? '老师正在仔细看…' : '让 AI 老师帮我看看 ✨'}
+    </button>}
+    {error && <p role="alert">{error}</p>}
+    {result && <div aria-live="polite" className="space-y-3 break-words rounded-2xl bg-white/90 p-3">
+      {result.looksRight && <p className="rounded-xl bg-emerald-100 p-2 font-bold text-emerald-800">✨ 折得很棒，继续下一步吧！</p>}
+      <p className="font-bold">{result.encouragement}</p>
+      <p>{result.diagnosis}</p>
+      <ol className="list-decimal space-y-1 pl-5">{result.fixSteps.map((step, i) => <li key={i}>{step}</li>)}</ol>
+      <button className={primaryButton} disabled={!speak}
+        onClick={() => speak?.([result.encouragement, result.diagnosis, ...result.fixSteps].join(' '))}>🔊 听 AI 老师说</button>
+      {result.suggestPreviousStep && context.stepNumber > 1 &&
+        <button className={secondaryButton} onClick={previous}>← 回到上一步</button>}
+    </div>}
+  </section>
 }

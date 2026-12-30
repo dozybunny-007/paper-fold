@@ -387,7 +387,7 @@ function FlatCanvas({
     if (!host) return
     let renderer: THREE.WebGLRenderer
     try {
-      renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true })
+      renderer = new THREE.WebGLRenderer({ preserveDrawingBuffer: true, alpha: true, antialias: true })
     } catch {
       setWebGLUnavailable(true)
       return

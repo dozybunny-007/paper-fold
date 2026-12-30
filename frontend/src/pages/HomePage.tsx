@@ -15,10 +15,10 @@ interface HomePageProps {
 
 const difficultyLabels = { 入门: '轻松上手', 进阶: '小小高手', 挑战: '折纸达人' }
 export const categoryLabels: Record<string, string> = {
-  飞行器: '会飞的', 动物: '小动物', 自然: '大自然', 器物: '小物件',
+  入门基础: '入门基础', 动物折纸: '动物折纸', 玩具与飞行: '玩具与飞行', 鲜花自然: '鲜花自然', 盒子与小物: '盒子与小物',
 }
 const searchAliases: Record<string, string> = {
-  飞行器: '会飞', 入门: '简单 初学', 进阶: '中等', 挑战: '较难',
+  玩具与飞行: '会飞', 入门: '简单 初学', 进阶: '中等', 挑战: '较难',
 }
 const filters = { '': '全部', 还没学: '还没学', ...categoryLabels }
 const textAction = 'min-h-11 px-2 text-sm text-[#685c80] hover:text-[#3E3354] hover:underline'
@@ -117,7 +117,7 @@ export function HomePage({ tutorials, onOpen, onImport }: HomePageProps) {
                 onClick={() => setGalleryOpen(true)}>★ 作品架 ({completed}/{tutorials?.length ?? 0})</button>
               <button className="disney-btn-magic px-3 text-sm" onClick={onImport}>
                 {configured ? <span aria-label="已配置" className="size-2 rounded-full bg-[#56ff98]" /> : null}
-                ✦ AI 识图
+                ✦ AI 老师
               </button>
               {Object.keys(records).length > 0 && <button className={textAction} onClick={clearRecords}>清空</button>}
             </div>
@@ -139,7 +139,7 @@ export function HomePage({ tutorials, onOpen, onImport }: HomePageProps) {
                 <circle cx="10" cy="10" r="6" /><path d="m15 15 5 5" strokeLinecap="round" />
               </svg>
               <input type="search" aria-label="搜折纸作品" value={query} onChange={event => search(event.target.value)}
-                placeholder="搜作品，如：千纸鹤、长船、小房子、青蛙…" className="min-w-0 flex-1 bg-transparent text-sm !outline-none sm:text-base" />
+                placeholder="搜作品，如：千纸鹤、纸飞机、小狗狗、东南西北…" className="min-w-0 flex-1 bg-transparent text-sm !outline-none sm:text-base" />
             </div>
             {demos.length > 0 && <div role="group" aria-label="切换三维预览" className="mt-3 flex flex-wrap items-center gap-1.5 text-xs text-[#685c80] sm:text-sm lg:text-xs xl:text-sm">
               <span>试试看：</span>
@@ -150,8 +150,8 @@ export function HomePage({ tutorials, onOpen, onImport }: HomePageProps) {
                 </button>
               ))}
             </div>}
-            <p className="mt-5 text-sm text-[#685c80]">想折纸书或网上的图解？{' '}
-              <button className="font-semibold text-[#3E3354] underline-offset-4 hover:underline" onClick={onImport}>试试 AI 识图 →</button>
+            <p className="mt-5 text-sm text-[#685c80]">折错了也不怕，随时可以拍照问 AI 折纸老师{' '}
+              <button className="font-semibold text-[#3E3354] underline-offset-4 hover:underline" onClick={onImport}>配置 AI 老师 →</button>
             </p>
           </div>
 

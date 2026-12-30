@@ -1,3 +1,4 @@
+import howorigami from './howorigami.js';
 import classics from './classics.js';
 import figures from './figures.js';
 import figurines from './figurines.js';
@@ -10,4 +11,5 @@ export const CATEGORIES = [
   { name: 'Figures', note: 'Birds and a dragon, each from one uncut square.' },
 ];
 const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-export const MODELS = [...classics, ...solids, ...figurines, ...figures].map(m => ({ level: 'Advanced', up: 'white', ...m, id: slug(m.name) }));
+const retired = new Set(['wing-chair', 'standing-crane', 'stag-beetle', 'scorpion', 'ostrich', 'camper-van']);
+export const MODELS = [...howorigami, ...classics, ...solids, ...figurines, ...figures].map(m => ({ level: 'Advanced', up: 'white', ...m, id: slug(m.name) })).filter(m => !retired.has(m.id));

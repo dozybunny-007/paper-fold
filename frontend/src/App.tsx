@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { HomePage } from './pages/HomePage'
 import { ImportPage } from './pages/ImportPage'
-import { deleteCustomTutorial, getCustomTutorials, getTutorialProgress } from './utils/storage'
+import { getCustomTutorials, getTutorialProgress } from './utils/storage'
 import type { PreparePageProps } from './pages/PreparePage'
 import { fetchTutorials, type Tutorial } from './utils/api'
 
@@ -27,7 +27,7 @@ function tutorialHash(id: string, stepIndex: number) {
 
 export default function App() {
   const [builtIns, setBuiltIns] = useState<Tutorial[] | null>(null)
-  const [customTutorials, setCustomTutorials] = useState(getCustomTutorials)
+  const [customTutorials] = useState(getCustomTutorials)
   const tutorials = builtIns && [
     ...builtIns.filter(item => !customTutorials.some(custom => custom.id === item.id)),
     ...customTutorials,
@@ -74,14 +74,7 @@ export default function App() {
 
   const goHome = () => navigate('#/')
   const [path, query] = hash.split('?')
-  if (path === '#/import') return <ImportPage onHome={goHome} customTutorials={customTutorials}
-    onDeleteCustomTutorial={id => {
-      deleteCustomTutorial(id)
-      setCustomTutorials(getCustomTutorials())
-    }} onPublishTutorial={tutorial => {
-    setCustomTutorials(getCustomTutorials())
-    navigate(prepareHash(tutorial.id))
-  }} onPlay={tutorial => {
+  if (path === '#/import') return <ImportPage onHome={goHome} onPlay={tutorial => {
     if (!tutorial.foldFrames) return navigate(prepareHash(tutorial.id))
     setImported(models => [...models, tutorial])
     navigate(tutorialHash(tutorial.id, 0))

@@ -19,7 +19,7 @@ export function Origami3DStage(props: OrigamiCanvasProps) {
     setFailed(false)
     let renderer: THREE.WebGLRenderer
     try {
-      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true })
+      renderer = new THREE.WebGLRenderer({ preserveDrawingBuffer: true, antialias: true, alpha: true })
     } catch {
       setFailed(true)
       return
