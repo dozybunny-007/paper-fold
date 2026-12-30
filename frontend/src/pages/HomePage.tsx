@@ -15,7 +15,7 @@ interface HomePageProps {
 
 const difficultyLabels = { 入门: '轻松上手', 进阶: '小小高手', 挑战: '折纸达人' }
 export const categoryLabels: Record<string, string> = {
-  飞行器: '会飞的', 动物: '小动物', 器物: '小物件',
+  飞行器: '会飞的', 动物: '小动物', 自然: '大自然', 器物: '小物件',
 }
 const searchAliases: Record<string, string> = {
   飞行器: '会飞', 入门: '简单 初学', 进阶: '中等', 挑战: '较难',
@@ -25,10 +25,10 @@ const textAction = 'min-h-11 px-2 text-sm text-[#685c80] hover:text-[#3E3354] ho
 
 const featuredLabels: Record<string, string> = {
   'mihai-crane': '千纸鹤',
-  'mihai-viking-longship': '维京长船',
-  'mihai-house': '立体小房子',
-  'mihai-swan': '优雅天鹅',
-  'mihai-frog': '立体青蛙',
+  'mihai-paper-plane': '纸飞机',
+  'mihai-viking-longship': '海盗小帆船',
+  'mihai-puppy': '小狗狗',
+  'mihai-house': '小红房',
 }
 
 function PaperColors({ paper }: Pick<Tutorial, 'paper'>) {

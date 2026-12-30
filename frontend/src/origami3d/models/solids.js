@@ -8,7 +8,7 @@ const rad = Math.PI / 180, A = Math.abs, SIDES = [1, -1], BOX = { box: true };
 // sheet is bent up into walls and a roof, and at every bend the strips give way in the plane of the end: at a wall the corner of the strip
 // folds up into an ear, at a bend above it into a small pleat. All of this hides behind the end that was raised first.
 // under(y, g): is this part of the sheet, given by its place y on the open sheet, folded back beneath the side g?
-const ends = (p, L, under = () => false) => {
+export const ends = (p, L, under = () => false) => {
   const end = (gx, fn = () => true) => (x, y, X, Y) => X * gx > L && fn(x, y, A(X) - L, Y), any = fn => (x, y, X, Y) => A(X) > L && fn(x, y, A(X) - L, Y), mid = fn => (x, y, X, Y) => A(X) < L && fn(x, y, X, Y), both = fn => SIDES.flatMap(fn);
   const over = (y0, g, k = 0) => (x, y, X, Y) => under(y, g) || (Y - y0) * g > X * k, only = (a, b) => (...q) => a(...q) && !b(...q), line = (y0, g, k, gx) => ({ a: [gx * L, y0], b: [gx * (L + 1), y0 + g * k] });
   const pinch = (y0, g, k, up) => SIDES.forEach(gx => { const { a, b } = line(y0, g, k, gx), in_ = end(gx, (x, y, X, Y) => (Y - y0) * g > 0 && (Y - up) * g < 0 && !under(y, g)); for (const f of p.faces.slice()) { const c = cen(f.poly); if (in_(...c, ...ap(f.M[p.k], c))) p._split(f, a, b); } });

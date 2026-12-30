@@ -1,3 +1,4 @@
+import classics from './classics.js';
 import figures from './figures.js';
 import figurines from './figurines.js';
 import solids from './solids.js';
@@ -9,4 +10,4 @@ export const CATEGORIES = [
   { name: 'Figures', note: 'Birds and a dragon, each from one uncut square.' },
 ];
 const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-export const MODELS = [...solids, ...figurines, ...figures].map(m => ({ level: 'Advanced', up: 'white', ...m, id: slug(m.name) }));
+export const MODELS = [...classics, ...solids, ...figurines, ...figures].map(m => ({ level: 'Advanced', up: 'white', ...m, id: slug(m.name) }));
