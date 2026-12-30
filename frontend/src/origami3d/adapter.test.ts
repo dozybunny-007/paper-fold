@@ -73,7 +73,7 @@ it.each(origami3DTutorials)('$title 的中文步骤与模型一致，动画坐�
 
 it('全部缩略图可解码', () => {
   const paths = origami3DTutorials.map(t => fileURLToPath(new URL('../../public/' + t.thumbUrl, import.meta.url)))
-  execFileSync('python3', ['-c', `
+  execFileSync(process.platform === 'win32' ? 'python' : 'python3', ['-c', `
 import sys
 from PIL import Image
 for path in sys.argv[1:]:

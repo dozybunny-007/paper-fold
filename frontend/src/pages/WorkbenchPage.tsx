@@ -1,5 +1,6 @@
 import { AiTeacherConfigCard } from '../components/AiTeacherConfigCard'
 import { diagnoseFoldPhoto, loadVlmConfig, validateFoldPhoto, type FoldCheckContext, type FoldDiagnosisResult } from '../utils/vlmClient'
+import { quietMode } from '../components/PaperArt'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { CompletionCard } from '../components/CompletionCard'
 import { OrigamiCanvas } from '../components/OrigamiCanvas'
@@ -83,19 +84,25 @@ function StepWorkbench({ tutorial, onHome, onBackToPrepare, initialStep, onStepC
   const clock = useRef(performance.now())
   const [progress, setProgress] = useState(0)
   const playhead = useRef(0)
-  const [playing, setPlaying] = useState(!record.completed)
+  const [playing, setPlaying] = useState(!record.completed && !quietMode())
   const [slow, setSlow] = useState(false)
   const [animationRun, setAnimationRun] = useState(0)
   const [cameraReset, setCameraReset] = useState(0)
+  const [reference,setReference] = useState<string | null>()
   const [wrongFold, setWrongFold] = useState(false)
+  useEffect(() => {
+    if (!wrongFold || reference !== undefined) return
+    const timer = window.setTimeout(() => setReference(null), 10000)
+    return () => window.clearTimeout(timer)
+  }, [wrongFold, reference])
   const [guidance, setGuidance] = useState<{ topic: HelpTopic; tips: string[] } | null>(null)
   const [showLegend, setShowLegend] = useState(false)
   const moreMenu = useRef<HTMLDetailsElement>(null)
   const [microphoneNotice, setMicrophoneNotice] = useState<string | null>(null)
   const [waiting, setWaiting] = useState(false)
   const guidanceRequest = useRef(0)
+  const [forward,setForward] = useState(true)
   const stepIndex = Math.min(record.currentStep, total - 1)
-  const stage = useRef<HTMLDivElement>(null)
   const action = tutorial.actions[stepIndex]
 
   useEffect(() => {
@@ -163,13 +170,14 @@ function StepWorkbench({ tutorial, onHome, onBackToPrepare, initialStep, onStepC
     setGuidance(null)
     setWaiting(false)
     setWrongFold(false)
+    setReference(undefined)
   }, [])
 
-  const restartAnimation = useCallback(() => {
+  const restartAnimation = useCallback((manual=true) => {
     playhead.current = 0
     setProgress(0)
     setAnimationRun(run => run + 1)
-    setPlaying(true)
+    setPlaying(manual || !quietMode())
   }, [])
 
   function jump(index: number) {
@@ -177,8 +185,9 @@ function StepWorkbench({ tutorial, onHome, onBackToPrepare, initialStep, onStepC
     clearFeedback()
     speech.stopSpeaking()
     const previousIndex = latestRecord.current.currentStep
+    setForward(index > previousIndex)
     updateRecord({ currentStep: index })
-    restartAnimation()
+    restartAnimation(false)
     if (index !== previousIndex) onStepChange?.(index)
   }
 
@@ -268,7 +277,7 @@ function StepWorkbench({ tutorial, onHome, onBackToPrepare, initialStep, onStepC
     clearFeedback()
     stopSpeaking()
     updateRecord({ currentStep: routeStep, completed: false, completedAt: null })
-    restartAnimation()
+    restartAnimation(false)
   }, [routeStep, clearFeedback, stopSpeaking, updateRecord, restartAnimation])
 
   function toggleMicrophone() {
@@ -324,18 +333,18 @@ function StepWorkbench({ tutorial, onHome, onBackToPrepare, initialStep, onStepC
     <div className="grid grid-cols-2 gap-2">
       <button className={`${secondaryButton} !min-h-[52px]`} disabled={stepIndex === 0} onClick={() => jump(stepIndex - 1)}><ArrowLeftIcon />上一步</button>
       <button className={`${primaryButton} !min-h-[52px]`} onClick={next}>
-        {stepIndex === total - 1 ? <>完成啦！<ArrowRightIcon /></> : <>我折好啦！<ArrowRightIcon /></>}
+        {stepIndex === total - 1 ? <>完成作品<ArrowRightIcon /></> : <>下一步<ArrowRightIcon /></>}
       </button>
     </div>
   )
 
   return (
     <>
-      <main className="screen-only min-h-screen disney-page-bg text-[#3E3354] [&_:focus-visible]:outline-[#3E3354]">
+      <main className="pf-work screen-only min-h-screen disney-page-bg text-[#3E3354] [&_:focus-visible]:outline-[#3E3354]">
         <div className="mx-auto max-w-[1440px] px-4 pb-28 sm:px-7 lg:pb-8">
           <header className="sticky top-0 z-20 -mx-4 grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 border-b border-[#ece3f7] bg-[#FFFBF7]/95 px-3 py-3 backdrop-blur-md sm:-mx-7 sm:gap-4 sm:px-7">
             <div className="flex flex-wrap items-center gap-x-2 text-xs sm:text-sm">
-              <button className="min-h-11 font-semibold" onClick={onBackToPrepare ?? onHome}>← 准备</button>
+              <button className="min-h-11 font-semibold" onClick={onBackToPrepare ?? onHome}>← 返回</button>
               <button className="min-h-11 text-[#685c80] hover:underline" onClick={onHome}>首页</button>
             </div>
             <PhaseBar active={completed ? 'done' : 'fold'} />
@@ -371,12 +380,12 @@ function StepWorkbench({ tutorial, onHome, onBackToPrepare, initialStep, onStepC
             </details>
           </header>
 
-          <h1 className="disney-title mt-5 text-xl font-semibold">{tutorial.title}</h1>
-          {tutorial.attribution && <p className="mt-1 text-sm">{tutorial.attribution}</p>}
+          <div className="work-heading"><h1>{tutorial.title}</h1><span>{completed?'完成作品':'跟着动画折'}</span></div>
           <div className="mt-4 grid items-start gap-5 lg:grid-cols-[minmax(0,1.55fr)_minmax(360px,1fr)]">
-            <section className="canvas-panel bygga-card relative overflow-hidden" aria-label="折纸动画">
-              <div className="relative" ref={stage}>
+            <section data-complete={completed} className="canvas-panel bygga-card relative overflow-hidden" aria-label="折纸动画">
+              <div className="relative">
                 <OrigamiCanvas tutorial={tutorial} stepIndex={stepIndex} progress={visibleProgress}
+                  onStandardFrame={wrongFold && reference === undefined && visibleProgress === 1 ? canvas => setReference(snapshot(canvas)) : undefined}
                   isCompleted={completed} resetCameraSignal={cameraReset} displayMode="step" paperColorMode={paperColorMode} className="paper-stage bg-[radial-gradient(ellipse,#f9fbff,#e6effa_75%,#eee7fb)]" />
                 <button type="button" className="absolute bottom-3 right-3 disney-btn-glass px-3 text-sm font-semibold hover:bg-[#FFFBF7]"
                   onClick={() => setCameraReset(value => value + 1)}>摆正</button>
@@ -393,6 +402,10 @@ function StepWorkbench({ tutorial, onHome, onBackToPrepare, initialStep, onStepC
                   </div>
                 )}
               </div>
+              {!completed && <label className="step-track"><span>拖动看细节</span>
+                <input aria-label="当前步骤动画进度" type="range" min="0" max="100" value={Math.round(progress*100)}
+                  onChange={e=>{setPlaying(false);playhead.current=Number(e.target.value)/100;setProgress(playhead.current)}}/>
+              </label>}
               {!completed && <div className="relative mx-auto grid max-w-lg grid-cols-[1fr_1.2fr_1fr] gap-2 px-3 pb-4 pt-2">
                 <button className={`${secondaryButton} !px-1 sm:!px-3`} onClick={replay}><ReplayIcon />重播</button>
                 <button className={`${secondaryButton} !min-h-[52px] !px-1 !text-base sm:!px-3`} onClick={() => {
@@ -405,7 +418,7 @@ function StepWorkbench({ tutorial, onHome, onBackToPrepare, initialStep, onStepC
             </section>
 
             <section className="instruction-panel bygga-card p-5 sm:p-6" aria-label="跟着一步步折">
-              {completed ? <CompletionCard progress={record} onHome={onHome} onPrint={print} onExport={tutorial.engineModelId ? undefined : downloadFold} onRestart={() => {
+              {completed ? <CompletionCard title={tutorial.title} progress={record} onHome={onHome} onPrint={print} onExport={tutorial.engineModelId ? undefined : downloadFold} onRestart={() => {
                 clearFeedback()
                 updateRecord(newRecord(tutorial.id))
                 if (stepIndex !== 0) onStepChange?.(0)
@@ -413,9 +426,11 @@ function StepWorkbench({ tutorial, onHome, onBackToPrepare, initialStep, onStepC
                 restartAnimation()
               }} /> : (
                 <div className="space-y-5">
-                  <input type="range" aria-label="跳到第几步" min={1} max={total} value={stepIndex + 1}
-                    className="h-8 w-full cursor-pointer rounded-full accent-violet-500"
-                    onChange={event => jump(event.currentTarget.valueAsNumber - 1)} />
+                  <input type="range" aria-label="跳到第几步" min={1} max={total} value={stepIndex + 1} className="w-full h-8 accent-[var(--brand)]" onChange={event => jump(event.currentTarget.valueAsNumber - 1)} />
+                  <div role="progressbar" aria-label="折到第几步了" aria-valuemin={0} aria-valuemax={total} aria-valuenow={stepIndex + 1}
+                    className="sr-only">
+                    <div className="h-full rounded-full bg-gradient-to-r from-blue-400 to-violet-400 motion-safe:transition-[width]" style={{ width: `${100 * (stepIndex + 1) / total}%` }} />
+                  </div>
                   <div>
                     <div className="flex flex-wrap items-center gap-2 text-sm font-semibold">
                       <span>第 {stepIndex + 1} / {total} 步</span>
@@ -431,7 +446,7 @@ function StepWorkbench({ tutorial, onHome, onBackToPrepare, initialStep, onStepC
                       }[action.layerScope]}</span>}
                     </div>
                     <div className="mb-2 mt-3 flex flex-wrap items-center gap-2">
-                      <h2 className="min-w-0 flex-1 text-3xl disney-title">{foldingWords(action.shortInstruction)}</h2>
+                      <h2 key={stepIndex} data-forward={forward} aria-live="polite" className="min-w-0 flex-1 text-3xl disney-title">{foldingWords(action.shortInstruction)}</h2>
                       <button className={`${outlinedButton} shrink-0`} disabled={!speech.ttsSupported} aria-pressed={speech.isSpeaking}
                         onClick={() => speech.isSpeaking ? speech.stopSpeaking() : speech.speak(foldingWords(action.instruction))}>
                         <VolumeIcon />{speech.isSpeaking ? '停止' : '听一听'}
@@ -442,7 +457,16 @@ function StepWorkbench({ tutorial, onHome, onBackToPrepare, initialStep, onStepC
                   <div className="grid grid-cols-2 gap-2">
                     <button className={secondaryButton} onClick={() => void help('confused')}><QuestionCircleIcon width={17} height={17} />没看懂</button>
                     <button className={secondaryButton} aria-expanded={wrongFold} aria-controls="fold-checks"
-                      onClick={() => setWrongFold(value => !value)}><AlertIcon width={17} height={17} />折错了</button>
+                      onClick={() => {
+                        if (!wrongFold) {
+                          setPlaying(false)
+                          playhead.current = 1
+                          setProgress(1)
+                          setCameraReset(v=>v+1)
+                          setReference(undefined)
+                        } else speech.stopSpeaking()
+                        setWrongFold(value=>!value)
+                      }}><AlertIcon width={17} height={17} />折错了</button>
                   </div>
                   <div id="fold-checks" aria-hidden={!wrongFold} className={`grid motion-safe:transition-[grid-template-rows,opacity] ${wrongFold ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'}`}>
                     <div className={`flex min-h-0 flex-wrap gap-2 overflow-hidden ${wrongFold ? 'visible rounded-xl bg-[#FFFBF7] p-3' : 'invisible'}`}>
@@ -450,8 +474,8 @@ function StepWorkbench({ tutorial, onHome, onBackToPrepare, initialStep, onStepC
                         tutorialTitle: tutorial.title, stepNumber: stepIndex + 1, totalSteps: total,
                         shortInstruction: action.shortInstruction, instruction: action.instruction,
                         frontName: tutorial.paper.frontName, backName: tutorial.paper.backName,
-                      }} snapshot={() => snapshot(stage.current)} previous={() => jump(stepIndex - 1)}
-                        speak={speech.ttsSupported ? text => speech.speak(text, 0.9) : undefined} />}
+                      }} reference={reference} previous={() => jump(stepIndex - 1)}
+                        speaking={speech.isSpeaking} stop={speech.stopSpeaking} speak={speech.ttsSupported ? text => speech.speak(text, 0.9) : undefined} />}
                       <button className={secondaryButton} onClick={() => void help('troubleshoot_crease')}>找不到折痕</button>
                       <button className={secondaryButton} onClick={() => void help('troubleshoot_direction')}>方向折反了</button>
                       <button className={secondaryButton} disabled={stepIndex === 0} onClick={() => jump(stepIndex - 1)}><ArrowLeftIcon width={16} height={16} />回到上一步</button>
@@ -479,6 +503,7 @@ function StepWorkbench({ tutorial, onHome, onBackToPrepare, initialStep, onStepC
             </section>
           </div>
 
+          {tutorial.attribution && <p className="work-source">{tutorial.attribution}</p>}
           {!completed && <nav aria-label="切换折纸步骤"
             className="mobile-bottom-bar fixed inset-x-0 bottom-0 z-10 border-t border-[#ece3f7] bg-[#FFFBF7]/95 px-4 backdrop-blur-md pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:hidden">
             {stepNavigation}
@@ -490,9 +515,9 @@ function StepWorkbench({ tutorial, onHome, onBackToPrepare, initialStep, onStepC
   )
 }
 
-function snapshot(stage: HTMLDivElement | null) {
+function snapshot(source: HTMLCanvasElement) {
   try {
-    const source = stage?.querySelector('canvas')
+
     if (!source?.width || !source.height) return null
     // Composite transparent WebGL pixels on white before JPEG encoding.
     const canvas = document.createElement('canvas')
@@ -510,12 +535,16 @@ function snapshot(stage: HTMLDivElement | null) {
   }
 }
 
-function PhotoTeacher({ context, snapshot, speak, previous }: {
+function PhotoTeacher({ context, reference, speak, speaking, stop, previous }: {
   context: FoldCheckContext
-  snapshot: () => string | null
+  reference?: string | null
+  speaking: boolean
+  stop: () => void
   speak?: (text: string) => void
   previous: () => void
 }) {
+  const request = useRef<AbortController>()
+  useEffect(()=>()=>request.current?.abort(),[])
   const [photo, setPhoto] = useState<File>()
   const [preview, setPreview] = useState('')
   const [config, setConfig] = useState(loadVlmConfig)
@@ -531,6 +560,7 @@ function PhotoTeacher({ context, snapshot, speak, previous }: {
 
   function select(file?: File) {
     if (!file || pending) return
+    stop()
     setResult(undefined)
     setError('')
     try {
@@ -543,23 +573,26 @@ function PhotoTeacher({ context, snapshot, speak, previous }: {
   }
 
   async function check() {
-    if (!photo || !config || pending) return
+    if (!photo || !config || pending || !reference) return
+    const controller = new AbortController()
+    request.current = controller
     setPending(true)
     setError('')
     setResult(undefined)
     try {
-      setResult(await diagnoseFoldPhoto(photo, snapshot(), context, config))
+      const reply = await diagnoseFoldPhoto(photo, reference, context, config, controller.signal)
+      if (!controller.signal.aborted) setResult(reply)
     } catch (e) {
-      setError(e instanceof Error ? e.message : '暂时联系不上老师，请再试一次。')
+      if (!controller.signal.aborted) setError(e instanceof Error ? e.message : "暂时联系不上老师，请再试一次。")
     } finally {
-      setPending(false)
+      if (request.current === controller) setPending(false)
     }
   }
 
-  return <section className="w-full min-w-0 space-y-3 rounded-3xl bg-gradient-to-br from-blue-100 via-violet-100 to-pink-100 p-4"
+  return <section className="photo-teacher w-full min-w-0 space-y-3"
     onDragOver={e => e.preventDefault()} onDrop={e => { e.preventDefault(); select(e.dataTransfer.files[0]) }}>
-    <h3 className="disney-title text-lg font-bold">📷 拍一拍手里的纸，让 AI 老师帮我看看</h3>
-    <p className="text-sm">只拍纸张，避开人脸和个人信息。点「让 AI 老师帮我看看」后，照片和当前示范会发给所选服务商。</p>
+    <h3 className="disney-title text-lg font-bold">拍一拍，让 AI 老师帮你看看</h3>
+    <p className="text-sm">只拍纸，避开人脸和姓名。请大人确认后再发送。</p>
     <label className="disney-btn-glass w-full cursor-pointer focus-within:ring">
       拍照 / 选照片
       <input type="file" className="sr-only" accept="image/png,image/jpeg,image/webp" capture="environment"
@@ -570,11 +603,18 @@ function PhotoTeacher({ context, snapshot, speak, previous }: {
       <input className="sr-only" type="file" accept="image/png,image/jpeg,image/webp" disabled={pending}
         onChange={e => { select(e.target.files?.[0]); e.target.value = '' }} />
     </label>
-    {photo && preview && <img src={preview} className="mx-auto max-h-40 rounded-xl" alt="我的折纸照片" />}
+    <div className="paper-pair">
+      <figure>{reference ? <img src={reference} alt="当前步骤标准示范"/> : <p role="status">{reference === null ? '无法截图，请重新打开「折错了」。' : '正在准备示范…'}</p>}<figcaption>第 {context.stepNumber} 步示范</figcaption></figure>
+      <figure>{photo && preview ? <img src={preview} alt="我的折纸照片" onError={()=>{setPhoto(undefined);setError('图片打不开，请重新拍一张。')}}/> : <p>等你拍照</p>}<figcaption>我的折纸</figcaption></figure>
+    </div>
+    {photo && !pending && <button className="underline" onClick={()=>{stop();setPhoto(undefined);setResult(undefined);setError('')}}>移除照片</button>}
+
     {!pending && <AiTeacherConfigCard compact onChange={setConfig} />}
-    {photo && <button className="disney-btn-magic w-full" disabled={pending || !config} onClick={check}>
-      {pending ? '老师正在仔细看…' : '让 AI 老师帮我看看 ✨'}
+    {photo && config && <p className="text-sm break-all">确认发送两张图和本步说明给 {new URL(config.baseUrl).host}？</p>}
+    {photo && <button className="disney-btn-magic w-full" disabled={pending || !config || !reference} onClick={check}>
+      {pending ? '老师正在仔细看…' : '发送给 AI 老师'}
     </button>}
+    {pending && <button className="underline" onClick={()=>{request.current?.abort();setPending(false)}}>停止等待</button>}
     {error && <p role="alert">{error}</p>}
     {result && <div aria-live="polite" className="space-y-3 break-words rounded-2xl bg-white/90 p-3">
       {result.looksRight && <p className="rounded-xl bg-emerald-100 p-2 font-bold text-emerald-800">✨ 折得很棒，继续下一步吧！</p>}
@@ -582,7 +622,7 @@ function PhotoTeacher({ context, snapshot, speak, previous }: {
       <p>{result.diagnosis}</p>
       <ol className="list-decimal space-y-1 pl-5">{result.fixSteps.map((step, i) => <li key={i}>{step}</li>)}</ol>
       <button className={primaryButton} disabled={!speak}
-        onClick={() => speak?.([result.encouragement, result.diagnosis, ...result.fixSteps].join(' '))}>🔊 听 AI 老师说</button>
+        onClick={() => speaking ? stop() : speak?.([result.encouragement, result.diagnosis, ...result.fixSteps].join(' '))}>{!speak?'此设备不支持朗读':speaking?'停止朗读':'听 AI 老师说'}</button>
       {result.suggestPreviousStep && context.stepNumber > 1 &&
         <button className={secondaryButton} onClick={previous}>← 回到上一步</button>}
     </div>}

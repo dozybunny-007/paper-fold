@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { HomePage } from './pages/HomePage'
 import { ImportPage } from './pages/ImportPage'
-import { getCustomTutorials, getTutorialProgress } from './utils/storage'
+import { deleteCustomTutorial, getCustomTutorials, getTutorialProgress } from './utils/storage'
 import type { PreparePageProps } from './pages/PreparePage'
 import { fetchTutorials, type Tutorial } from './utils/api'
 
@@ -15,7 +15,7 @@ const WorkbenchPage = lazy(async () => {
   return { default: WorkbenchPage }
 })
 
-const loading = <p role="status" className="screen-only p-6">正在把小纸张铺到桌面上…</p>
+const loading = <p role="status" className="screen-only paper-loading p-6">正在把小纸张铺到桌面上…</p>
 
 function prepareHash(id: string) {
   return `#/prepare/${encodeURIComponent(id)}`
@@ -26,8 +26,9 @@ function tutorialHash(id: string, stepIndex: number) {
 }
 
 export default function App() {
+  const [failed,setFailed]=useState(false)
   const [builtIns, setBuiltIns] = useState<Tutorial[] | null>(null)
-  const [customTutorials] = useState(getCustomTutorials)
+  const [customTutorials, setCustomTutorials] = useState(getCustomTutorials)
   const tutorials = builtIns && [
     ...builtIns.filter(item => !customTutorials.some(custom => custom.id === item.id)),
     ...customTutorials,
@@ -42,7 +43,7 @@ export default function App() {
     let active = true
     void fetchTutorials().then(result => {
       if (active) setBuiltIns(result.tutorials)
-    })
+    }).catch(()=>{if(active)setFailed(true)})
     return () => { active = false }
   }, [])
 
@@ -74,12 +75,20 @@ export default function App() {
 
   const goHome = () => navigate('#/')
   const [path, query] = hash.split('?')
-  if (path === '#/import') return <ImportPage onHome={goHome} onPlay={tutorial => {
+  if (path === '#/import') return <ImportPage onHome={goHome} customTutorials={customTutorials}
+    onDeleteCustomTutorial={id => {
+      deleteCustomTutorial(id)
+      setCustomTutorials(getCustomTutorials())
+    }} onPublishTutorial={tutorial => {
+    setCustomTutorials(getCustomTutorials())
+    navigate(prepareHash(tutorial.id))
+  }} onPlay={tutorial => {
     if (!tutorial.foldFrames) return navigate(prepareHash(tutorial.id))
     setImported(models => [...models, tutorial])
     navigate(tutorialHash(tutorial.id, 0))
   }} />
 
+  if(failed)return <main className="paper-loading" role="alert">作品库没有加载成功。<button className="disney-btn-primary" onClick={()=>location.reload()}>重新加载</button></main>
   const isPrepare = path.startsWith('#/prepare/')
   if (isPrepare || path.startsWith('#/tutorial/')) {
     const localModel = imported.find(model => path === `#/tutorial/${encodeURIComponent(model.id)}`)
