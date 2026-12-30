@@ -6,6 +6,7 @@ import { TutorialThumb } from './TutorialThumb'
 
 interface LearnedGalleryModalProps {
   open: boolean
+  onBrowse: () => void
   onClose: () => void
   tutorials: Tutorial[]
   progressMap: Record<string, TutorialProgress>
@@ -15,7 +16,7 @@ interface LearnedGalleryModalProps {
 const dateFormat = new Intl.DateTimeFormat('zh-CN', { dateStyle: 'long' })
 
 export function LearnedGalleryModal({
-  open, onClose, tutorials, progressMap, onOpenTutorial,
+  open, onClose, onBrowse, tutorials, progressMap, onOpenTutorial,
 }: LearnedGalleryModalProps) {
   const dialogRef = useRef<HTMLDialogElement>(null)
 
@@ -38,7 +39,7 @@ export function LearnedGalleryModal({
       {open && <div className="p-5 sm:p-8">
         <header className="mb-6 flex items-start justify-between gap-3">
           <div>
-            <h2 id="learned-gallery-title" className="disney-title text-2xl sm:text-3xl"><span className="star-badge mr-2">★</span>我的折纸作品架</h2>
+            <h2 id="learned-gallery-title" className="disney-title text-2xl sm:text-3xl"><span className="star-badge mr-2">★</span>我的作品</h2>
             <p id="learned-gallery-description" className="mt-2 text-[#685c80]">
               {learned.length ? `太棒啦！你已经学会了 ${learned.length} 件折纸作品！` : '折好第一件作品，它就会住进这里啦！'}
             </p>
@@ -71,8 +72,8 @@ export function LearnedGalleryModal({
         )}
         {!learned.length && (
           <div className="bygga-card p-6 text-center">
-            <p className="mb-4">挑一件喜欢的作品，跟着一步一步折吧！</p>
-            <button type="button" className="disney-btn-primary" onClick={onClose}>去挑作品</button>
+            <img className="mx-auto h-40" src="./thumbs/crane.webp" alt="千纸鹤"/><p className="mb-4">挑一件喜欢的作品，跟着一步一步折吧！</p>
+            <button type="button" className="disney-btn-primary" onClick={onBrowse}>去挑作品</button>
           </div>
         )}
         {remaining > 0 && <p className="bygga-card mt-5 px-4 py-3 text-center text-sm font-semibold text-[#3E3354]">还有 {remaining} 件作品等你来折！</p>}

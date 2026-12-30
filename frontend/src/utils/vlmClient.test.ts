@@ -77,3 +77,22 @@ it.each([true, false])('compresses a large photo and sends reference first when 
     { type: 'image_url', image_url: { url: 'data:image/jpeg;base64,photo' } },
   ])
 })
+
+it('does not upload an unreadable photo', async () => {
+  const send = vi.fn()
+  vi.stubGlobal('fetch', send)
+  vi.stubGlobal('createImageBitmap', async () => { throw new Error('bad data') })
+  const photo = { type: 'image/jpeg', size: 100 } as File
+  await expect(diagnoseFoldPhoto(photo, null, context, config)).rejects.toThrow('照片无法打开')
+  expect(send).not.toHaveBeenCalled()
+})
+
+it('does not process or upload a cancelled step', async () => {
+  const send = vi.fn()
+  vi.stubGlobal('fetch', send)
+  const request = new AbortController()
+  request.abort()
+  const photo = { type: 'image/jpeg', size: 100 } as File
+  await expect(diagnoseFoldPhoto(photo, null, context, config, request.signal)).rejects.toMatchObject({name:'AbortError'})
+  expect(send).not.toHaveBeenCalled()
+})

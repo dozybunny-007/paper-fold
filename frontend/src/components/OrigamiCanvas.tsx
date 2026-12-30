@@ -14,6 +14,9 @@ export interface OrigamiCanvasProps {
   displayMode?: 'preview' | 'step'
   /** 'bicolor' 双色纸（正反撞色）；'monochrome' 单色纸（正反同用正面浅马卡龙色） */
   paperColorMode?: 'bicolor' | 'monochrome'
+  onStandardFrame?: (canvas: HTMLCanvasElement) => void
+  homePreview?: boolean
+  deferPreview?: boolean
   autoRotate?: boolean
   className?: string
 }
@@ -354,8 +357,10 @@ export function OrigamiCanvas(props: OrigamiCanvasProps) {
 
 function FlatCanvas({
   tutorial, stepIndex, progress, isCompleted = false, resetCameraSignal,
-  displayMode = 'step', paperColorMode = 'bicolor', autoRotate = false, className,
+  displayMode = 'step', paperColorMode = 'bicolor', autoRotate = false, homePreview = false, onStandardFrame, className,
 }: OrigamiCanvasProps) {
+  const capture = useRef(onStandardFrame)
+  useEffect(() => { capture.current = onStandardFrame }, [onStandardFrame])
   const container = useRef<HTMLDivElement>(null)
   const stage = useRef<{
     paper: THREE.Group
@@ -387,7 +392,7 @@ function FlatCanvas({
     if (!host) return
     let renderer: THREE.WebGLRenderer
     try {
-      renderer = new THREE.WebGLRenderer({ preserveDrawingBuffer: true, alpha: true, antialias: true })
+      renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true })
     } catch {
       setWebGLUnavailable(true)
       return
@@ -405,13 +410,15 @@ function FlatCanvas({
 
     const camera = new THREE.PerspectiveCamera(34, 1, 0.05, 30)
     const controls = new OrbitControls(camera, renderer.domElement)
+    controls.enableZoom = !homePreview
+    if (homePreview) renderer.domElement.style.touchAction = 'pan-y pinch-zoom'
     controls.enableDamping = true
     controls.enablePan = false
     controls.maxPolarAngle = Math.PI * 0.88
     controls.autoRotateSpeed = 0.85
     const setAutoRotate = (enabled: boolean) => { controls.autoRotate = enabled }
     const stopAutoRotate = () => setAutoRotate(false)
-    controls.addEventListener('start', stopAutoRotate)
+    if (!homePreview) controls.addEventListener('start', stopAutoRotate)
 
     const defaultDirection = new THREE.Vector3(0.18, 2.35, 1.35).normalize()
     const model = new THREE.Sphere(new THREE.Vector3(), 0.65)
@@ -440,7 +447,9 @@ function FlatCanvas({
       controls.update()
       frameModel(true)
       controls.update()
-      controls.enableDamping = true
+      controls.enableZoom = !homePreview
+    if (homePreview) renderer.domElement.style.touchAction = 'pan-y pinch-zoom'
+    controls.enableDamping = true
       controls.autoRotate = rotating
     }
     const fit = (bounds: THREE.Box3) => {
@@ -475,6 +484,8 @@ function FlatCanvas({
       controls.update(previousTime === undefined ? 0 : Math.min((time - previousTime) / 1000, 0.1))
       previousTime = time
       renderer.render(scene, camera)
+      capture.current?.(renderer.domElement)
+      capture.current = undefined
       frame = requestAnimationFrame(render)
     }
     frame = requestAnimationFrame(render)
@@ -581,7 +592,7 @@ function FlatCanvas({
   }, [action, priorState, progress, isCompleted, displayMode, paperColorMode, tutorial.finishMarks, movingIds, landing, initialBounds, guideKind, transition])
 
   return (
-    <div className={['touch-none overscroll-none select-none', /\baspect-/.test(className ?? '') ? '' : 'aspect-[4/3]', className].filter(Boolean).join(' ')} style={{ position: 'relative', overflow: 'hidden' }}>
+    <div className={[homePreview ? 'select-none' : 'touch-none overscroll-none select-none', /\baspect-/.test(className ?? '') ? '' : 'aspect-[4/3]', className].filter(Boolean).join(' ')} style={{ position: 'relative', overflow: 'hidden' }}>
       <div ref={container} role="img" aria-label={`${tutorial.title}三维折纸演示`}
         style={{ position: 'absolute', inset: 0 }} />
       {webGLUnavailable && (

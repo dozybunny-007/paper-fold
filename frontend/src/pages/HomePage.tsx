@@ -1,9 +1,11 @@
-import { lazy, Suspense, useRef, useState } from 'react'
+import { type CSSProperties, useCallback, useEffect, useMemo, lazy, Suspense, useRef, useState } from 'react'
 import { loadVlmConfig } from '../utils/vlmClient'
 import { LearnedGalleryModal } from '../components/LearnedGalleryModal'
 import { TutorialThumb } from '../components/TutorialThumb'
 import type { Tutorial } from '../geometry/types'
 import { clearAllProgress, getAllTutorialProgress, resetTutorialProgress } from '../utils/storage'
+
+import { PaperBrand, quietMode, shouldIntroduce } from '../components/PaperArt'
 
 const OrigamiCanvas = lazy(() => import('../components/OrigamiCanvas'))
 
@@ -15,27 +17,37 @@ interface HomePageProps {
 
 const difficultyLabels = { 入门: '轻松上手', 进阶: '小小高手', 挑战: '折纸达人' }
 export const categoryLabels: Record<string, string> = {
-  入门基础: '入门基础', 动物折纸: '动物折纸', 玩具与飞行: '玩具与飞行', 鲜花自然: '鲜花自然', 盒子与小物: '盒子与小物',
+  入门基础:'入门基础', 动物折纸:'动物折纸', 玩具与飞行:'玩具与飞行', 鲜花自然:'鲜花自然', 盒子与小物:'盒子与小物',
 }
 const searchAliases: Record<string, string> = {
-  玩具与飞行: '会飞', 入门: '简单 初学', 进阶: '中等', 挑战: '较难',
+  玩具与飞行: '会飞 飞行器',
+  入门: '简单 初学',
+  进阶: '中等',
+  挑战: '较难',
 }
 const filters = { '': '全部', 还没学: '还没学', ...categoryLabels }
 const textAction = 'min-h-11 px-2 text-sm text-[#685c80] hover:text-[#3E3354] hover:underline'
 
 const featuredLabels: Record<string, string> = {
   'mihai-crane': '千纸鹤',
-  'mihai-paper-plane': '纸飞机',
-  'mihai-viking-longship': '海盗小帆船',
-  'mihai-puppy': '小狗狗',
-  'mihai-house': '小红房',
+  'mihai-paper-plane':'纸飞机',
+  'mihai-viking-longship':'小帆船',
+  'mihai-puppy':'小狗狗',
+  'mihai-house':'小红房',
 }
 
 function PaperColors({ paper }: Pick<Tutorial, 'paper'>) {
-  return <span aria-hidden="true" className="inline-flex -space-x-1">
-    {[paper.frontColor, paper.backColor].map((color, i) =>
-      <span key={i} className="size-3.5 rounded-full border border-black/10" style={{ backgroundColor: color }} />)}
-  </span>
+  return (
+    <span aria-hidden="true" className="inline-flex -space-x-1">
+      {[paper.frontColor, paper.backColor].map((color, i) => (
+        <span
+          key={i}
+          className="size-3.5 rounded-full border border-black/10"
+          style={{ backgroundColor: color }}
+        />
+      ))}
+    </span>
+  )
 }
 
 export function HomePage({ tutorials, onOpen, onImport }: HomePageProps) {
@@ -48,21 +60,38 @@ export function HomePage({ tutorials, onOpen, onImport }: HomePageProps) {
   const [demoId, setDemoId] = useState('mihai-crane')
   const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean)
   const isFiltering = terms.length > 0 || filter !== ''
-  const completed = tutorials?.filter(tutorial => records[tutorial.id]?.completed).length ?? 0
-  const demos = Object.entries(featuredLabels).flatMap(([id, label]) =>
-    tutorials?.filter(tutorial => tutorial.id === id && tutorial.actions.length > 0)
-      .map(tutorial => ({ tutorial, label })) ?? [],
+  const completed = tutorials?.filter((tutorial) => records[tutorial.id]?.completed).length ?? 0
+  const demos = useMemo(
+    () =>
+      Object.entries(featuredLabels).flatMap(
+        ([id, label]) =>
+          tutorials
+            ?.filter((tutorial) => tutorial.id === id && tutorial.actions.length > 0)
+            .map((tutorial) => ({ tutorial, label })) ?? [],
+      ),
+    [tutorials],
   )
   const demo = (demos.find(({ tutorial }) => tutorial.id === demoId) ?? demos[0])?.tutorial
-  const visible = tutorials?.filter(tutorial => {
+  const visible = tutorials?.filter((tutorial) => {
     const category = tutorial.category ?? ''
     const searchable = [
-      tutorial.title, tutorial.subtitle, category, tutorial.difficulty,
-      featuredLabels[tutorial.id], categoryLabels[category], difficultyLabels[tutorial.difficulty],
-      searchAliases[category], searchAliases[tutorial.difficulty], searchAliases[tutorial.id],
-    ].join(' ').toLowerCase()
+      tutorial.actions.length + '步',
+      tutorial.id,
+      tutorial.title,
+      tutorial.subtitle,
+      category,
+      tutorial.difficulty,
+      featuredLabels[tutorial.id],
+      categoryLabels[category],
+      difficultyLabels[tutorial.difficulty],
+      searchAliases[category],
+      searchAliases[tutorial.difficulty],
+      searchAliases[tutorial.id],
+    ]
+      .join(' ')
+      .toLowerCase()
     const matchesFilter = filter === '还没学' ? !records[tutorial.id] : !filter || filter === category
-    return matchesFilter && terms.every(term => searchable.includes(term))
+    return matchesFilter && terms.every((term) => searchable.includes(term))
   })
 
   function scrollToLibrary() {
@@ -70,11 +99,6 @@ export function HomePage({ tutorials, onOpen, onImport }: HomePageProps) {
       behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
       block: 'start',
     })
-  }
-
-  function search(value: string) {
-    setQuery(value)
-    if (!query.trim() && value.trim()) scrollToLibrary()
   }
 
   function replayTutorial(tutorial: Tutorial) {
@@ -89,131 +113,529 @@ export function HomePage({ tutorials, onOpen, onImport }: HomePageProps) {
     setRecords(getAllTutorialProgress())
   }
 
+  const [intro, setIntro] = useState(shouldIntroduce)
+  const [stageReady, setStageReady] = useState(!intro)
+  useEffect(() => {
+    if (!intro) {
+      setStageReady(true)
+      return
+    }
+    // Load code and texture separately. Mount the stage during the finished wordmark hold.
+    const timer = window.setTimeout(() => {
+      void import('../origami3d/studio.js').then(m => m.warmPaper()).catch(() => {})
+      void import('../components/OrigamiCanvas').catch(() => {})
+    }, 200)
+    const mount = window.setTimeout(() => setStageReady(true), 3390)
+    return () => {
+      window.clearTimeout(timer)
+      window.clearTimeout(mount)
+    }
+  }, [intro])
+  const finish = useCallback(() => setIntro(false), [])
+  const [paused, setPaused] = useState(quietMode)
+  const [spin, setSpin] = useState(() => !quietMode())
+  const [trial, setTrial] = useState<number | null>(null)
+  const trying = trial !== null
+  const [preview, setPreview] = useState(
+    () => !quietMode() || matchMedia('(prefers-reduced-motion: reduce)').matches,
+  )
+  const [searching, setSearching] = useState(false)
+  const [fonts, setFonts] = useState(false)
+  const [face, setFace] = useState('Fredoka')
+  const [cn, setCn] = useState('Microsoft YaHei')
+  const [reaction, setReaction] = useState(0)
+  const start = useRef(0)
+  const index = demos.findIndex((item) => item.tutorial === demo)
+  const theme = demo ? { bg: demo.paper.frontColor, ink: '#24332e' } : null
+  const [holding, setHolding] = useState(false)
+  const cover = useRef<HTMLDivElement>(null)
+  const [inView, setInView] = useState(true)
+  useEffect(() => {
+    const watcher = new IntersectionObserver(([entry]) => setInView(entry.isIntersecting))
+    watcher.observe(cover.current!)
+    return () => watcher.disconnect()
+  }, [])
+  const next = useCallback(
+    (offset: number) => {
+      setTrial(null)
+      if (demos.length) setDemoId(demos[(index + offset + demos.length) % demos.length].tutorial.id)
+    },
+    [index, demos],
+  )
+  useEffect(() => {
+    if (trying || !demo || !inView || paused || holding || intro || galleryOpen || searching || fonts) return
+    const handle = setTimeout(() => next(1), 6500)
+    return () => clearTimeout(handle)
+  }, [trying, demo?.id, inView, paused, holding, intro, galleryOpen, searching, fonts, next])
+  useEffect(() => {
+    function key(e: KeyboardEvent) {
+      if (
+        trying ||
+        !inView ||
+        intro ||
+        galleryOpen ||
+        searching ||
+        fonts ||
+        e.target instanceof HTMLInputElement
+      )
+        return
+      if (e.key === 'ArrowRight') next(1)
+      if (e.key === 'ArrowLeft') next(-1)
+    }
+    window.addEventListener('keydown', key)
+    return () => window.removeEventListener('keydown', key)
+  }, [trying, next, inView, intro, galleryOpen, searching, fonts])
+  const recent = (tutorials ?? [])
+    .filter((t) => records[t.id]?.completed)
+    .sort((a, b) => (records[b.id].completedAt ?? '').localeCompare(records[a.id].completedAt ?? ''))
+    .slice(0, 3)
+  const score = (t: Tutorial) =>
+    recent.reduce(
+      (v, h, j) =>
+        v +
+        ((h.category === t.category ? 5 : 0) +
+          (h.difficulty === t.difficulty ? 4 : 0) +
+          1 / (1 + Math.abs(h.actions.length - t.actions.length))) /
+          (j + 1),
+      0,
+    )
+  const fresh = (tutorials ?? []).filter((t) => !records[t.id]?.completed)
+  const recommended = (fresh.length ? fresh : [...(tutorials ?? [])])
+    .sort((a, b) => score(b) - score(a) || a.actions.length - b.actions.length)
+    .slice(0, 3)
+  const results = terms.length ? visible : recommended
   return (
-    <main className="screen-only min-h-screen">
-      <div className="disney-sky-hero pb-12">
-        <svg aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 h-full w-full" viewBox="0 0 1440 680" preserveAspectRatio="none">
-          <defs>
-            <linearGradient id="dust"><stop stopColor="#fff" stopOpacity="0"/><stop offset=".6" stopColor="#fff"/><stop offset="1" stopColor="#ffcf76"/></linearGradient>
-            <path id="wish" d="M0-14Q1-1 11 0Q1 1 0 14Q-1 1-11 0Q-1-1 0-14"/>
-          </defs>
-          <g fill="none" stroke="url(#dust)">
-            <path d="M285 325Q870 -204 1370 197" strokeWidth="3"/>
-            <path d="M290 340Q870 -195 1370 197" strokeWidth="4" strokeLinecap="round" strokeDasharray="1 13"/>
-          </g>
-          {[[75,120],[420,100],[640,144],[854,64],[1230,98],[1360,215],[98,560],[605,486],[1380,460]].map(([x,y],i) =>
-            <use key={x} href="#wish" x={x} y={y} fill={i%2 ? '#ffce78' : 'white'} />)}
-          <path fill="#FFFBF7" d="M0 635Q85 571 190 632Q300 600 456 650T800 642T1130 646Q1300 583 1440 630V681H0Z"/>
-        </svg>
-        <header className="relative z-10">
-          <div className="mx-auto grid max-w-7xl grid-cols-[auto_1fr_auto] gap-y-3 lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-x-2 px-5 py-2 sm:px-8 sm:py-3">
-            <a href="#library" className="disney-btn-glass col-start-1 row-start-2 justify-self-start px-3 text-sm lg:row-start-1"
-              onClick={event => { event.preventDefault(); scrollToLibrary() }}>作品库</a>
-            <div className="disney-logo-halo col-span-3 row-start-1 justify-self-center lg:col-span-1 lg:col-start-2">
-              <img src="./logo.png" alt="纸间 · PaperFold" className="gallery-logo" />
+    <main
+      className={'screen-only pf-home' + (intro ? ' introducing' : '')}
+      style={
+        {
+          '--base': theme?.bg,
+          '--ink': theme?.ink,
+          '--display': face,
+          fontFamily: cn + ', sans-serif',
+        } as CSSProperties
+      }
+    >
+      <div className="pf-cover" ref={cover}>
+        {intro && (
+          <div className="paper-curtain" onClick={finish}>
+            <button>跳过开场 →</button>
+          </div>
+        )}
+        <header className="pf-top">
+          <PaperBrand
+            intro={intro}
+            close={finish}
+            replay={() => (quietMode() ? scrollToLibrary() : setIntro(true))}
+          />
+          <nav>
+            <button onClick={scrollToLibrary}>作品库</button>
+            <button onClick={onImport}>AI 老师{configured ? ' •' : ''}</button>
+            <button disabled={!tutorials} onClick={() => setGalleryOpen(true)}>
+              我的作品{completed ? ' · ' + completed : ''}
+            </button>
+          </nav>
+          <div className="pf-tools">
+            <div
+              className="pf-find"
+              onBlur={(e) => {
+                if (!e.currentTarget.contains(e.relatedTarget)) setSearching(false)
+              }}
+            >
+              <input
+                type="search"
+                value={query}
+                aria-label="搜索作品"
+                placeholder="搜索作品、类型或难度"
+                onFocus={() => setSearching(true)}
+                onChange={(e) => {
+                  setFilter('')
+                  setQuery(e.target.value)
+                }}
+                onKeyDown={(e) => {
+                  if (e.nativeEvent.isComposing) return
+                  if (e.key === 'Escape') e.currentTarget.blur()
+                  if (e.key === 'Enter' && results?.length) onOpen(results[0])
+                }}
+              />
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+              >
+                <circle cx="10" cy="10" r="7" />
+                <path d="m15 15 6 6" />
+              </svg>
+              {searching && (
+                <div className="pf-panel" onMouseDown={(e) => e.preventDefault()}>
+                  <small>
+                    {terms.length
+                      ? '找到 ' + (results?.length ?? 0) + ' 件作品'
+                      : recent.length
+                        ? '根据「' + recent[0].title + '」推荐'
+                        : '轻松上手'}
+                  </small>
+                  {results?.map((t) => (
+                    <button key={t.id} onClick={() => onOpen(t)}>
+                      <TutorialThumb tutorial={t} className="size-12" />
+                      {t.title}
+                      <small>
+                        {t.difficulty} · {t.actions.length} 步
+                      </small>
+                    </button>
+                  ))}
+                  <button
+                    onClick={(e) => {
+                      e.currentTarget.blur()
+                      setSearching(false)
+                      scrollToLibrary()
+                    }}
+                  >
+                    浏览作品库 ↗
+                  </button>
+                </div>
+              )}
             </div>
-            <div className="col-span-2 col-start-2 row-start-2 flex flex-wrap items-center justify-end gap-1 lg:col-span-1 lg:col-start-3 lg:row-start-1">
-              <button className="disney-btn-glass px-3 text-sm" aria-haspopup="dialog" disabled={!tutorials}
-                onClick={() => setGalleryOpen(true)}>★ 作品架 ({completed}/{tutorials?.length ?? 0})</button>
-              <button className="disney-btn-magic px-3 text-sm" onClick={onImport}>
-                {configured ? <span aria-label="已配置" className="size-2 rounded-full bg-[#56ff98]" /> : null}
-                ✦ AI 老师
+            <div
+              className="relative"
+              onBlur={(e) => {
+                if (!e.currentTarget.contains(e.relatedTarget)) setFonts(false)
+              }}
+            >
+              <button
+                className="pf-round"
+                aria-expanded={fonts}
+                aria-label="选择字体"
+                onClick={() => setFonts(!fonts)}
+              >
+                Aa
               </button>
-              {Object.keys(records).length > 0 && <button className={textAction} onClick={clearRecords}>清空</button>}
+              {fonts && (
+                <div className="pf-panel">
+                  {[
+                    'Fredoka',
+                    'Archivo',
+                    'Fraunces',
+                    'Microsoft YaHei',
+                    'YouYuan',
+                    'STXihei',
+                    'STZhongsong',
+                    'STKaiti',
+                    'STXinwei',
+                  ].map((name, j) => (
+                    <button
+                      key={name}
+                      style={{ fontFamily: name }}
+                      onClick={() => {
+                        if (j < 3) setFace(name)
+                        else setCn(name)
+                        setFonts(false)
+                      }}
+                    >
+                      {j < 3
+                        ? 'Paper Fold · ' + name
+                        : ['微软雅黑', '幼圆', '华文细黑', '华文中宋', '华文楷体', '华文新魏'][j - 3]}
+                      {face === name || cn === name ? ' ✓' : ''}
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
+            <button
+              className="pf-round"
+              aria-label={paused ? '播放轮播' : '暂停轮播'}
+              onClick={() => { setPaused(!paused); setSpin(paused); if (paused) setPreview(true) }}
+            >
+              {paused ? '▶' : 'Ⅱ'}
+            </button>
           </div>
         </header>
-
-        <section className="mx-auto grid max-w-7xl gap-6 px-5 py-6 sm:px-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:gap-8">
-          <div className="flex min-w-0 flex-col justify-center lg:pr-4">
-            <span className="star-badge self-start text-sm">
-              ✦ 梦幻 3D 折纸城堡 · 跟着星光慢慢折
-            </span>
-            <h1 className="home-editorial mt-5 text-[clamp(1.55rem,4vw,3rem)] leading-tight">
-              把一张小方纸，折成<br />
-              <span className="bg-gradient-to-r from-[#528be9] via-[#9663e3] to-[#e868a3] bg-clip-text text-[1.35em] text-transparent">童话小世界</span>
-            </h1>
-            <p className="mt-3 text-[#62567d] sm:text-lg">挑一个会动的小作品，像施展魔法一样一步步折出来</p>
-            <div className="disney-btn-glass mt-6 max-w-md gap-3 py-3 focus-within:ring-2 focus-within:ring-violet-300">
-              <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="shrink-0">
-                <circle cx="10" cy="10" r="6" /><path d="m15 15 5 5" strokeLinecap="round" />
-              </svg>
-              <input type="search" aria-label="搜折纸作品" value={query} onChange={event => search(event.target.value)}
-                placeholder="搜作品，如：千纸鹤、纸飞机、小狗狗、东南西北…" className="min-w-0 flex-1 bg-transparent text-sm !outline-none sm:text-base" />
-            </div>
-            {demos.length > 0 && <div role="group" aria-label="切换三维预览" className="mt-3 flex flex-wrap items-center gap-1.5 text-xs text-[#685c80] sm:text-sm lg:text-xs xl:text-sm">
-              <span>试试看：</span>
-              {demos.map(({ tutorial, label }) => (
-                <button key={tutorial.id} aria-pressed={demo?.id === tutorial.id} onClick={() => setDemoId(tutorial.id)}
-                  className="disney-btn-glass quick-pick min-h-9 px-3 text-sm">
-                  {label}
-                </button>
-              ))}
-            </div>}
-            <p className="mt-5 text-sm text-[#685c80]">折错了也不怕，随时可以拍照问 AI 折纸老师{' '}
-              <button className="font-semibold text-[#3E3354] underline-offset-4 hover:underline" onClick={onImport}>配置 AI 老师 →</button>
-            </p>
-          </div>
-
-          {demo && <div className="bygga-card min-w-0 p-3 sm:p-4">
-            <div className="paper-stage disney-crystal-stage relative overflow-hidden rounded-3xl">
-              <span aria-hidden="true" className="pointer-events-none absolute left-[10%] top-[15%] z-10 text-3xl text-amber-300">✦</span>
-              <span aria-hidden="true" className="pointer-events-none absolute bottom-[16%] right-[12%] z-10 text-4xl text-white">✦</span>
-              <Suspense fallback={<div className="aspect-[16/10] p-8"><TutorialThumb tutorial={demo} cardstock className="h-full w-full" /></div>}>
-                <OrigamiCanvas key={demo.id} tutorial={demo} stepIndex={demo.actions.length - 1}
-                  progress={1} isCompleted={true} displayMode="preview" autoRotate={true} className="aspect-[16/10] w-full" />
-              </Suspense>
-            </div>
-            <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-              <div className="px-2 py-1">
-                <h2 className="disney-title text-3xl">{demo.title}</h2>
-                <p className="text-[#695c82]">只要 {demo.actions.length} 步 · {difficultyLabels[demo.difficulty]}</p>
+        {!tutorials && (
+          <p className="paper-loading" role="status">
+            正在准备折纸作品…
+          </p>
+        )}
+        {demo && (
+          <>
+            <section className={'pf-scene' + (trying ? ' trying' : '')}>
+              <div className="pf-copy">
+                <div className="paper-kicker">
+                  <span /> 3D 互动折纸
+                </div>
+                <h1>
+                  把一张纸，
+                  <br />
+                  折成<span>你的想象</span>
+                </h1>
+                <p key={demo.id}>
+                  跟着 3D 动画，用 {demo.actions.length} 步折出{demo.title}。
+                </p>
+                <div className="paper-actions">
+                  <button className="pf-start" onClick={() => onOpen(demo)}>
+                    开始折纸　→
+                  </button>
+                  <button
+                    className="try-button"
+                    aria-pressed={trying}
+                    onClick={() => {
+                      setPreview(true)
+                      setTrial(trying ? null : 0)
+                    }}
+                  >
+                    {trying ? '看成品' : '试折第一步'}
+                  </button>
+                </div>
               </div>
-              <button className="disney-btn-primary px-7 py-3 text-xl"
-                onClick={() => onOpen(demo)}>开始折纸 →</button>
+              <div
+                className="pf-right"
+                onPointerDown={() => setHolding(true)}
+                onPointerLeave={() => setHolding(false)}
+                onPointerCancel={() => setHolding(false)}
+                onPointerUp={() => setHolding(false)}
+              >
+                <svg className="diorama" viewBox="0 0 600 540" aria-hidden="true">
+                  <defs>
+                    <clipPath id="scene-cut">
+                      <circle cx="300" cy="265" r="234" />
+                    </clipPath>
+                  </defs>
+                  <g clipPath="url(#scene-cut)">
+                    <circle cx="300" cy="265" r="234" className="sky" />
+                    <circle cx="411" cy="148" r="62" fill="#ffdc91" />
+                    <path fill="#fffaf0" d="M0 390L155 294 270 419 450 316 600 374V550H0Z" />
+                    <path className="hill" d="M0 319Q176 322 368 478L600 368V540H0Z" />
+                    <path className="hill near" d="M120 540Q330 363 600 374V540Z" />
+                  </g>
+                  <path
+                    fill="none"
+                    stroke="#516957"
+                    strokeDasharray="4 7"
+                    d="M38 326Q-20 122 285 118T555 298"
+                  />
+                  <path
+                    fill="#fffefa"
+                    d="M38 177q9-25 35-24a40 40 0 0 1 76 2q26-3 35 22Z M449 244q7-17 21-16a27 27 0 0 1 52-1q21 0 25 17Z"
+                  />
+                  <path
+                    fill="#e89548"
+                    d="M190 53l6 16 14 5-14 5-6 16-5-16-15-5 15-5ZM518 310l4 11 10 4-10 4-4 11-4-11-10-4 10-4Z"
+                  />
+                </svg>
+                {preview && inView && stageReady ? (
+                  <Suspense
+                    fallback={
+                      <div role="status">
+                        <TutorialThumb tutorial={demo} cardstock />
+                        正在载入 3D 模型…
+                      </div>
+                    }
+                  >
+                    <OrigamiCanvas
+                      key={demo.id}
+                      tutorial={demo}
+                      stepIndex={trying ? 0 : demo.actions.length - 1}
+                      progress={trial ?? 1}
+                      isCompleted={!trying}
+                      displayMode={trying ? 'step' : 'preview'}
+                      homePreview
+                      deferPreview={intro}
+                      autoRotate={inView && spin && !intro && !trying && !galleryOpen}
+                      className="pf-stage aspect-square w-full"
+                    />
+                  </Suspense>
+                ) : (
+                  <button
+                    className="pf-model"
+                    key={demo.id + reaction}
+                    aria-label={demo.title + '，点击互动'}
+                    onPointerDown={(e) => {
+                      start.current = e.clientX
+                      e.currentTarget.setPointerCapture(e.pointerId)
+                    }}
+                    onPointerUp={(e) => {
+                      const dx = e.clientX - start.current
+                      if (Math.abs(dx) > 45) next(dx < 0 ? 1 : -1)
+                    }}
+                    onClick={() => setReaction((v) => v + 1)}
+                    onPointerMove={(e) => {
+                      const r = e.currentTarget.getBoundingClientRect()
+                      e.currentTarget.style.setProperty(
+                        '--turn',
+                        ((e.clientX - r.left) / r.width - 0.5) * 23 + 'deg',
+                      )
+                    }}
+                    onPointerLeave={(e) => e.currentTarget.style.removeProperty('--turn')}
+                  >
+                    <TutorialThumb tutorial={demo} className="pf-art" />
+                  </button>
+                )}
+                <div className="paper-model-info">
+                  {trying ? (
+                    <label>
+                      {demo.actions[0].shortInstruction}
+                      <input
+                        aria-label="拖动试折第一步"
+                        type="range"
+                        min={0}
+                        max={100}
+                        value={Math.round((trial ?? 0) * 100)}
+                        onChange={(e) => setTrial(Number(e.target.value) / 100)}
+                      />
+                      <small>
+                        {trial === 1 ? '第一步完成！点「开始折纸」继续学习' : '左右拖动，看看纸怎么折'}
+                      </small>
+                    </label>
+                  ) : (
+                    <>
+                      <strong>{demo.title}</strong>
+                      <button className="pf-switch" onClick={() => { setPreview(true); setSpin(!preview || !spin) }}>
+                        {!preview ? '打开 3D 预览' : spin ? '暂停旋转' : '继续旋转'}
+                      </button>
+                    </>
+                  )}
+                </div>
+              </div>
+            </section>
+            <div className="pf-bottom">
+              <div>
+                <button className="pf-round" aria-label="上一个作品" onClick={() => next(-1)}>
+                  ←
+                </button>
+                <span>
+                  0{index + 1}　/　0{demos.length}
+                </span>
+                <button className="pf-round" aria-label="下一个作品" onClick={() => next(1)}>
+                  →
+                </button>
+              </div>
+              <div className="pf-strip" role="group" aria-label="精选作品">
+                {demos.map(({ tutorial: t, label }) => (
+                  <button
+                    key={t.id}
+                    aria-label={label}
+                    aria-pressed={demo.id === t.id}
+                    onClick={() => {
+                      setTrial(null)
+                      setDemoId(t.id)
+                    }}
+                  >
+                    <TutorialThumb tutorial={t} className="pf-art" />
+                    <span>{label}</span>
+                  </button>
+                ))}
+              </div>
             </div>
-          </div>}
-        </section>
+          </>
+        )}
       </div>
 
       <section id="library" ref={libraryRef} aria-labelledby="library-heading" className="scroll-mt-5">
         <div className="mx-auto max-w-7xl px-5 pb-16 pt-3 sm:px-8">
+          <div className="library-line">
+            <button onClick={() => window.scrollTo({ top: 0 })}>↑ 返回首页</button>
+            <span>{visible?.length ?? 0} 件作品</span>
+          </div>
           <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
-            <h2 id="library-heading" className="disney-title text-3xl">童话折纸珍藏馆</h2>
-            <nav aria-label="作品分类" className="flex max-w-full gap-1 overflow-x-auto rounded-full bg-white/85 p-1.5 shadow-md shadow-violet-100 backdrop-blur-md">
+            <h2 id="library-heading" className="disney-title text-3xl">
+              作品库
+            </h2>
+            <input
+              className="pf-lib-search"
+              type="search"
+              aria-label="筛选作品库"
+              placeholder="搜索作品…"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
+            <nav
+              aria-label="作品分类"
+              className="flex max-w-full gap-1 overflow-x-auto rounded-full bg-white/85 p-1.5 shadow-md shadow-violet-100 backdrop-blur-md"
+            >
               {Object.entries(filters).map(([value, label]) => (
-                <button key={value} aria-pressed={filter === value} onClick={() => setFilter(value)}
-                  className="shrink-0 rounded-full px-4 py-2 font-bold hover:bg-violet-50 aria-pressed:bg-gradient-to-r aria-pressed:from-[#689df6] aria-pressed:to-[#9874ec] aria-pressed:text-white">{label}</button>
+                <button
+                  key={value}
+                  aria-pressed={filter === value}
+                  onClick={() => setFilter(value)}
+                  className="shrink-0 rounded-full px-4 py-2 font-bold hover:bg-violet-50 aria-pressed:bg-gradient-to-r aria-pressed:from-[#689df6] aria-pressed:to-[#9874ec] aria-pressed:text-white"
+                >
+                  {label}
+                </button>
               ))}
             </nav>
           </div>
           {!tutorials && <p role="status">正在找折纸作品…</p>}
-          {visible?.length === 0 && <div className="py-5">
-            <p role="status" className="text-[#685c80]">没找到这样的作品，换个词试试吧。</p>
-            {isFiltering && <button className={textAction} onClick={() => { setQuery(''); setFilter('') }}>看看全部作品</button>}
-          </div>}
-          <div className="grid gap-x-4 gap-y-5 sm:grid-cols-2 lg:grid-cols-3">
-            {visible?.map(tutorial => (
-              <button key={tutorial.id} onClick={() => onOpen(tutorial)} className="bygga-card min-w-0 p-3 text-left transition motion-safe:hover:-translate-y-1">
+          {visible?.length === 0 && (
+            <div className="py-5">
+              <p role="status" className="text-[#685c80]">
+                没找到这样的作品，换个词试试吧。
+              </p>
+              {isFiltering && (
+                <button
+                  className={textAction}
+                  onClick={() => {
+                    setQuery('')
+                    setFilter('')
+                  }}
+                >
+                  看看全部作品
+                </button>
+              )}
+            </div>
+          )}
+          <div className="pf-grid grid gap-3 grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
+            {visible?.map((tutorial) => (
+              <button
+                key={tutorial.id}
+                onClick={() => onOpen(tutorial)}
+                style={{ backgroundColor: tutorial.paper.frontColor + '30' }}
+                className="bygga-card min-w-0 p-3 text-left transition motion-safe:hover:-translate-y-1"
+              >
                 <div className="watercolor relative rounded-2xl p-5">
-                  {records[tutorial.id]?.completed && <span className="star-badge absolute right-3 top-3 text-xs">★ 已学会</span>}
+                  {records[tutorial.id]?.completed && (
+                    <span className="star-badge absolute right-3 top-3 text-xs">★ 已学会</span>
+                  )}
                   <TutorialThumb tutorial={tutorial} cardstock className="h-36 w-full sm:h-40" />
                 </div>
                 <div className="mx-1 mt-3 flex items-center justify-between gap-2">
                   <h3 className="disney-title text-2xl">{tutorial.title}</h3>
                   <PaperColors paper={tutorial.paper} />
                 </div>
-                <p className="mx-1 mb-1 mt-1 text-sm text-[#685c80]">{tutorial.actions.length} 步 · {difficultyLabels[tutorial.difficulty]}</p>
+                <p className="mx-1 mb-1 mt-1 text-sm text-[#685c80]">
+                  {tutorial.actions.length} 步 · {difficultyLabels[tutorial.difficulty]}
+                  <span className="card-link">↗</span>
+                </p>
               </button>
             ))}
           </div>
         </div>
       </section>
       <footer className="mx-auto max-w-7xl px-5 pb-5 text-xs text-[#685c80] sm:px-8">
-        3D 折纸引擎与模型来自 <a className="underline" href="https://github.com/mihaistancu/origami">Origami in 3D (mihaistancu/origami, MIT)</a>
+        {Object.keys(records).length > 0 && (
+          <button className={textAction} onClick={clearRecords}>
+            清空学习记录
+          </button>
+        )}{' '}
+        3D 折纸引擎与模型来自{' '}
+        <a className="underline" href="https://github.com/mihaistancu/origami">
+          Origami in 3D (mihaistancu/origami, MIT)
+        </a>
       </footer>
-      {tutorials && <LearnedGalleryModal open={galleryOpen} onClose={() => setGalleryOpen(false)}
-        tutorials={tutorials} progressMap={records} onOpenTutorial={replayTutorial} />}
+      {tutorials && (
+        <LearnedGalleryModal
+          open={galleryOpen}
+          onClose={() => setGalleryOpen(false)}
+          onBrowse={() => {
+            setGalleryOpen(false)
+            requestAnimationFrame(scrollToLibrary)
+          }}
+          tutorials={tutorials}
+          progressMap={records}
+          onOpenTutorial={replayTutorial}
+        />
+      )}
     </main>
   )
 }

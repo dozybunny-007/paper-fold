@@ -47,10 +47,10 @@ export function PreparePage({
   ]
   return (
     <>
-      <main className="screen-only disney-page-bg min-h-screen mx-auto max-w-7xl px-4 pb-10 text-[#3E3354] sm:px-8">
+      <main className="screen-only pf-prep disney-page-bg min-h-screen mx-auto max-w-7xl px-4 pb-10 text-[#3E3354] sm:px-8">
         <header className="grid grid-cols-[1fr_auto_1fr] items-center gap-1 border-b border-[#ece3f7] py-4 sm:gap-4">
           <button type="button" onClick={onHome} className="disney-btn-glass justify-self-start whitespace-nowrap px-2 text-xs sm:px-3 sm:text-sm">
-            ← 首页
+            ← 回首页
           </button>
           <PhaseBar active="prepare" />
           <div className="flex justify-end gap-1 sm:gap-2">
@@ -74,12 +74,13 @@ export function PreparePage({
                 progress={1} isCompleted={true} displayMode="preview" paperColorMode={paperColorMode} />
             </div>
             <div className="flex flex-wrap justify-between gap-x-3 gap-y-1 px-4 py-4 text-xs text-[#685c80] sm:px-6">
-              <span>拖动 360° 看成品</span>
+              <span>拖动旋转，看看背面</span>
               <span>15 × 15 cm 正方形纸</span>
             </div>
           </div>
           <section className={`${cardClass} flex flex-col gap-6 p-5 sm:p-7`}>
             <div>
+              <span className="page-label">折前准备</span>
               <h1 className="disney-title text-3xl sm:text-4xl">{tutorial.title}</h1>
               <p className="mt-2 text-sm text-[#685c80]">{tutorial.subtitle}</p>
             </div>
@@ -122,7 +123,7 @@ export function PreparePage({
             </ul>
             <button type="button" onClick={onStartFold}
               className="disney-btn-primary mt-auto w-full py-4 text-xl">
-              开始折纸 →
+              进入折纸工坊 →
             </button>
           </section>
         </div>
